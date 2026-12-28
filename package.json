@@ -1,0 +1,28 @@
+{
+  "name": "july",
+  "version": "1.0.0",
+  "description": "Minh Hieu & July",
+  "author": "Minh Hieu",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "win": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "electron": "^37.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.minhhieu.july",
+    "productName": "July",
+    "files": ["electron/**", "www/**"],
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "artifactName": "July-CaiDat.exe" },
+    "portable": { "artifactName": "July-ChayNgay.exe" }
+  }
+}
