@@ -1867,9 +1867,9 @@ html.gate-open,html.gate-open body{overflow:hidden}
  </nav>
  <div class="app-menu" id="appMenu">
   <button class="app-os" type="button" aria-expanded="false" aria-controls="dlWin">Windows Beta <small>Máy tính</small></button>
-  <a class="app-download" id="dlWin" href="https://github.com/nguyentho281109/July/actions/runs/52311555264/artifacts/18056402425" download="July-CaiDat.exe" hidden>Tải về</a>
+  <a class="app-download" id="dlWin" href="https://github.com/nguyentho281109/July/actions/runs/52441675363/artifacts/18110934692" download="July-CaiDat.exe" hidden>Tải về</a>
   <button class="app-os" type="button" aria-expanded="false" aria-controls="dlApk">Android Beta <small>Điện thoại</small></button>
-  <a class="app-download" id="dlApk" href="https://github.com/nguyentho281109/July/actions/runs/52311555264/artifacts/18057565611" download="July.apk" hidden>Tải về</a>
+  <a class="app-download" id="dlApk" href="https://github.com/nguyentho281109/July/actions/runs/52441675363/artifacts/18111351715" download="July.apk" hidden>Tải về</a>
   <div class="app-status" id="appStatus" role="status" aria-live="polite" hidden></div>
  </div>
 </div>
@@ -1882,7 +1882,7 @@ html.gate-open,html.gate-open body{overflow:hidden}
       <span class="chat-header-dot" aria-hidden="true"></span>
       <div>
         <h4>Phòng Chat Chung</h4>
-        <small>Tin nhắn chung · Đồng bộ Supabase</small>
+        <small>Tin nhắn chung · Đồng bộ July</small>
       </div>
     </div>
     <button class="chat-close-btn" type="button" id="chatCloseBtn" aria-label="Đóng chat">&times;</button>
@@ -1957,12 +1957,12 @@ html.gate-open,html.gate-open body{overflow:hidden}
   <p>Các dự án thiết kế đồ họa &amp; website thực tế đã bàn giao.</p>
  </div>
  <div class="work-grid">
-  <a class="project reveal" href="https://neya.bar/login" target="_blank" rel="noopener noreferrer">
+  <a class="project reveal" href="https://july.bar" target="_blank" rel="noopener noreferrer">
    <div class="project-top"><div><div class="project-title sweep-text">july. — Web &amp; Visual Identity</div><div class="project-desc">Thiết kế giao diện website doanh nghiệp và hệ thống nhận diện thị giác đồng bộ</div></div><span class="project-arrow">↗</span></div>
    <div class="project-image"><img src="https://cdn.phototourl.com/anon/2026-11-21-794e4db0-d11d-42f6-9588-2b87ffe96111.jpg" alt="Thiết kế giao diện website và nhận diện thương hiệu"></div>
    <div class="project-bottom">Thiết kế Website · Nhận diện thương hiệu · july.bar</div>
   </a>
-  <a class="project reveal" style="transition-delay:0.14s" href="https://felina.lat" target="_blank" rel="noopener noreferrer">
+  <a class="project reveal" style="transition-delay:0.14s" href="https://july.bar" target="_blank" rel="noopener noreferrer">
    <div class="project-top"><div><div class="project-title sweep-text">felina — Digital Art &amp; UI</div><div class="project-desc">Thiết kế đồ họa số hiện đại kết hợp trải nghiệm giao diện người dùng tối giản</div></div><span class="project-arrow">↗</span></div>
    <div class="project-image"><img src="https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?auto=format&fit=crop&w=1400&q=85" alt="Thiết kế đồ họa nghệ thuật số"></div>
    <div class="project-bottom">Đồ họa số · Giao diện UI/UX · felina.lat</div>
@@ -2550,7 +2550,7 @@ async function syncSupabaseAccountState(){
   localStorage.setItem(SESSION_KEY, JSON.stringify({
     username: supaProfile.display_name || handle,
     handle,
-    method: 'Supabase',
+    method: 'July',
     userId: supaUser.id
   }));
 }
@@ -2574,7 +2574,7 @@ function renderDiscordProfileModal(){
     julyAvatarActions.hidden = false;
     discordProfileName.textContent = name;
     discordProfileTag.textContent = `@${handle} · Tài khoản đồng bộ`;
-    discordProfileStatus.textContent = 'Đã đồng bộ qua Supabase — đăng nhập tài khoản này trên máy khác vẫn giữ nguyên dữ liệu.';
+    discordProfileStatus.textContent = 'Đã đồng bộ qua July — đăng nhập tài khoản này trên máy khác vẫn giữ nguyên dữ liệu.';
     profileDiscordLoginBtn.textContent = 'Liên kết / Đăng nhập Discord';
     if(openProfileBtn){
       openProfileBtn.querySelector('span').textContent = `Hồ sơ (${name})`;
@@ -2627,7 +2627,7 @@ function renderSessionUI(){
     const labelName = supaUser
       ? (supaProfile?.display_name || supaUser.user_metadata?.username || (supaUser.email || '').split('@')[0])
       : session.username;
-    const methodLabel = supaUser ? 'Supabase' : session.method;
+    const methodLabel = supaUser ? 'July' : session.method;
     accSessionBox.hidden = false;
     accSessionText.textContent = `Đã đăng nhập: ${labelName} (${methodLabel})`;
     floatingAccountBtn.classList.add('has-user');
@@ -2666,7 +2666,7 @@ function switchAccountTab(tabName){
   accHeading.textContent = isLogin ? 'Đăng nhập' : 'Tạo tài khoản';
   accSub.textContent = isLogin
     ? 'Đăng nhập tài khoản để đồng bộ dữ liệu trên mọi thiết bị, hoặc dùng Discord.'
-    : 'Tạo tài khoản trên Supabase để đăng nhập lại ở bất kỳ máy nào.';
+    : 'Tạo tài khoản trên July để đăng nhập lại ở bất kỳ máy nào.';
   accLoginMsg.textContent = '';
   accRegisterMsg.textContent = '';
   accLoginMsg.classList.remove('error');
@@ -2707,7 +2707,11 @@ sessionOpenProfileBtn.addEventListener('click', () => { location.href = 'profile
 backHomeBtn.addEventListener('click', () => hideAccountView('#home'));
 closeProfileBtn.addEventListener('click', closeDiscordProfileModal);
 profileDiscordLoginBtn.addEventListener('click', startDiscordLogin);
-profileOpenAccountBtn.addEventListener('click', () => showAccountView('login'));
+profileOpenAccountBtn.addEventListener('click', () => {
+  // Đã đăng nhập thì sang trang hồ sơ, chưa thì mở trang đăng nhập
+  if(supaUser || getActiveSession()?.method === 'Discord') location.href = 'profile.html';
+  else showAccountView('login');
+});
 
 discordProfileModal.addEventListener('click', e => {
   if(e.target === discordProfileModal) closeDiscordProfileModal();
@@ -2724,7 +2728,7 @@ julyAvatarInput.addEventListener('change', async e => {
     return;
   }
   if(!supaUser || !sb){
-    discordProfileStatus.textContent = 'Vui lòng đăng nhập tài khoản để đổi avatar trên Supabase.';
+    discordProfileStatus.textContent = 'Vui lòng đăng nhập tài khoản để đổi avatar trên July.';
     return;
   }
   discordProfileStatus.textContent = 'Đang tải avatar lên...';
@@ -2786,19 +2790,19 @@ document.getElementById('accCreateBtn').addEventListener('click', async () => {
   }
   if(password.length < 6){
     accRegisterMsg.classList.add('error');
-    accRegisterMsg.textContent = 'Mật khẩu cần ít nhất 6 ký tự (yêu cầu của Supabase).';
+    accRegisterMsg.textContent = 'Mật khẩu cần ít nhất 6 ký tự (yêu cầu của July).';
     return;
   }
   if(!sb){
     accRegisterMsg.classList.add('error');
-    accRegisterMsg.textContent = 'Chưa khởi tạo được Supabase.';
+    accRegisterMsg.textContent = 'Chưa khởi tạo được July.';
     return;
   }
 
   const handle = username || customEmail.split('@')[0];
   const email = toAuthEmail(customEmail || handle);
 
-  accRegisterMsg.textContent = 'Đang tạo tài khoản trên Supabase...';
+  accRegisterMsg.textContent = 'Đang tạo tài khoản trên July...';
   const { data, error } = await sb.auth.signUp({
     email,
     password,
@@ -2838,7 +2842,7 @@ document.getElementById('accCreateBtn').addEventListener('click', async () => {
   } else {
     document.getElementById('accLoginUser').value = customEmail || handle;
     switchAccountTab('login');
-    accLoginMsg.textContent = `Đã tạo tài khoản (${email}). Hãy đăng nhập (nếu Supabase bật xác nhận email, hãy kiểm tra hộp thư trước).`;
+    accLoginMsg.textContent = `Đã tạo tài khoản (${email}). Hãy đăng nhập (nếu July bật xác nhận email, hãy kiểm tra hộp thư trước).`;
   }
 });
 
@@ -2855,7 +2859,7 @@ accLoginForm.addEventListener('submit', async e => {
   }
   if(!sb){
     accLoginMsg.classList.add('error');
-    accLoginMsg.textContent = 'Chưa khởi tạo được Supabase.';
+    accLoginMsg.textContent = 'Chưa khởi tạo được July.';
     return;
   }
 
@@ -2933,7 +2937,7 @@ if(window.location.hash && window.location.hash.includes('access_token=')){
 }
 
 // --- PHÒNG CHAT CHUNG (Lưu trên Supabase bảng messages để ai vào cũng thấy) ---
-const ADMIN_NAMES = ['minhhieu', 'admin', 'minh hiếu'];
+const ADMIN_NAMES = ['minhhieu', 'admin', 'minh hiếu', 'dangtho', 'đặng thơ'];
 
 const chatWidget = document.getElementById('chatWidget');
 const chatCloseBtn = document.getElementById('chatCloseBtn');
