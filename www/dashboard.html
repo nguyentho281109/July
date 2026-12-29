@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bảng điều khiển · [J] Minh Hiếu</title>
+<title>Bảng điều khiển · [J] July</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <style>
@@ -538,6 +538,9 @@
                 color: transparent
             }
 
+            #presets { grid-template-columns: repeat(auto-fill,minmax(min(280px,100%),1fr)) }
+            #presets .box>button { margin-top: 10px }
+
             svg.ic {
                 width: 17px;
                 height: 17px;
@@ -721,8 +724,8 @@
             </section>
             <section id="community">
                 <h1>Cộng đồng</h1>
-                <button class="pri" id="share">Lưu thẻ hiện tại thành mẫu</button>
-                <p class="note">Các mẫu dưới đây là ví dụ, chỉ lưu trên máy bạn.</p>
+                <button class="pri" id="share">Chia sẻ thẻ hiện tại lên cộng đồng</button>
+                <p class="note">Mọi mẫu được chia sẻ ở đây sẽ hiển thị cho tất cả người dùng theo thời gian thực.</p>
                 <div class="grid" id="presets"></div>
             </section>
             <section id="assets">
@@ -799,6 +802,8 @@
             let currentUser = null;
             let signedUrls = {};
             let saveTimer = null;
+            let communityPresets = [];
+            let communityChannel = null;
 
             let S = {
                 name: 'July',
@@ -863,9 +868,9 @@
                         updated_at: new Date().toISOString()
                     });
                     if (error) {
-                        $('#msg').textContent = 'Lỗi đồng bộ Supabase: ' + error.message;
+                        $('#msg').textContent = 'Lỗi đồng bộ July: ' + error.message;
                     } else {
-                        $('#msg').textContent = 'Đã đồng bộ dữ liệu lên Supabase · Tài khoản: ' + (currentUser.user_metadata?.username || currentUser.email);
+                        $('#msg').textContent = 'Đã đồng bộ dữ liệu lên July · Tài khoản: ' + (currentUser.user_metadata?.username || currentUser.email);
                     }
                 }, 400);
             };
@@ -896,6 +901,45 @@
                 }
             }
 
+            async function loadCommunityPresets() {
+                if (!sb) return;
+                const { data, error } = await sb
+                    .from('community_presets')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(100);
+
+                if (!error && Array.isArray(data)) {
+                    communityPresets = data;
+                    render();
+                }
+            }
+
+            function subscribeCommunity() {
+                if (!sb || communityChannel) return;
+                communityChannel = sb
+                    .channel('community-presets-realtime')
+                    .on('postgres_changes', {
+                        event: 'INSERT',
+                        schema: 'public',
+                        table: 'community_presets'
+                    }, (payload) => {
+                        if (!communityPresets.some(p => p.id === payload.new.id)) {
+                            communityPresets = [payload.new, ...communityPresets];
+                            render();
+                        }
+                    })
+                    .on('postgres_changes', {
+                        event: 'DELETE',
+                        schema: 'public',
+                        table: 'community_presets'
+                    }, (payload) => {
+                        communityPresets = communityPresets.filter(p => p.id !== payload.old.id);
+                        render();
+                    })
+                    .subscribe();
+            }
+
             async function loadFromSupabase() {
                 if (!sb) return;
                 const { data: { user } } = await sb.auth.getUser();
@@ -909,7 +953,7 @@
                 }
 
                 const label = currentUser.user_metadata?.username || currentUser.email || 'Thành viên';
-                $('#msg').textContent = 'Đang tải dữ liệu của ' + label + ' từ Supabase...';
+                $('#msg').textContent = 'Đang tải dữ liệu của ' + label + ' từ July...';
 
                 const { data } = await sb
                     .from('user_dashboards')
@@ -933,16 +977,44 @@
                 }
 
                 await refreshAllSignedUrls();
-                $('#msg').textContent = 'Đã kết nối Supabase · Tài khoản: ' + label;
+                $('#msg').textContent = 'Đã kết nối July · Tài khoản: ' + label;
                 render();
             }
+
+            // Thu nhỏ ảnh thành data URL để người khác cũng xem được
+            async function thumb(key, size) {
+                if (!key) return '';
+                const src = await resolveUrl(key);
+                if (src === BLANK) return '';
+                const img = await createImageBitmap(await (await fetch(src)).blob());
+                const c = el('canvas', { width: size, height: size }), m = Math.min(img.width, img.height);
+                c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size);
+                return c.toDataURL('image/webp', 0.8);
+            }
+            const safeImg = v => /^data:image\//.test(v || '') ? v : BLANK;
+            const links = c => [1, 2].filter(i => c['b' + i]).map(i => el('a', {
+                textContent: c['b' + i],
+                ...(/^https?:\/\//i.test(c['u' + i]) ? { href: c['u' + i], target: '_blank', rel: 'noopener' } : {})
+            }));
+            const presenceCard = p => el('div', { className: 'card' },
+                el('div', { className: 'note', textContent: p.type || 'Playing' }),
+                el('div', { className: 'row' },
+                    el('div', { className: 'art' },
+                        el('img', { className: 'big', alt: '', src: safeImg(p.big) }),
+                        p.small ? el('img', { className: 'small', alt: '', src: safeImg(p.small) }) : null),
+                    el('div', {},
+                        el('b', { textContent: p.name || p.t }),
+                        el('div', { textContent: p.details || '' }),
+                        el('div', { textContent: p.state || '' }),
+                        el('div', { className: 'time live', textContent: clock(opened) }))),
+                el('div', { className: 'links' }, ...links(p)));
 
             const log = t => {
                 S.log = [new Date().toLocaleTimeString('vi') + ' · ' + t, ...S.log].slice(0, 8);
             };
             const el = (tag, props = {}, ...kids) => {
                 const n = Object.assign(document.createElement(tag), props);
-                n.append(...kids);
+                n.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
                 return n;
             };
             const btn = (text, fn) => el('button', {
@@ -960,6 +1032,7 @@
             function tick() {
                 $('#up').textContent = clock(opened);
                 $('#time').textContent = S.timer ? clock(start) : '';
+                $$('.live').forEach(n => n.textContent = clock(opened));
                 $('#vs').textContent = S.voiceOn ? 'Đã kết nối (demo) ' + clock(voiceStart) + (S.mic ? '' : ' · tắt mic') + (S.ear ? '' : ' · tắt tai nghe') : 'Chưa kết nối';
             }
             function render() {
@@ -991,20 +1064,34 @@
                 $('#log').replaceChildren(...(S.log.length ? S.log : ['Chưa có hoạt động.']).map(t => el('div', {
                     textContent: t
                 })));
-                $('#presets').replaceChildren(...S.presets.map(p => el('div', {
+
+                const listPresets = communityPresets.length ? communityPresets : S.presets;
+                $('#presets').replaceChildren(...listPresets.map(p => el('div', {
                     className: 'box'
-                }, el('b', {
-                    textContent: p.t
-                }), el('div', {
-                    className: 'note',
-                    textContent: p.details
-                }), btn('Dùng mẫu', () => {
-                    const { t, ...card } = p;
-                    Object.assign(S, card);
-                    start = Date.now();
-                    log('Dùng mẫu ' + t);
-                    location.hash = 'profile';
-                }))));
+                },
+                    presenceCard(p),
+                    p.author_name ? el('div', { className: 'note', textContent: 'Bởi ' + p.author_name }) : null,
+                    
+                    btn('Dùng mẫu', () => {
+                        const { id, created_at, user_id, author_name, t, big, small, ...card } = p;
+                        Object.assign(S, card);
+                        if (big) Object.assign(S, { big, small: small || '' });
+                        start = Date.now();
+                        log('Dùng mẫu ' + t);
+                        location.hash = 'profile';
+                    }),
+                    (p.id && currentUser && p.user_id === currentUser.id)
+                        ? btn('Xóa', async () => {
+                            const { error } = await sb.from('community_presets').delete().eq('id', p.id);
+                            if (error) {
+                                $('#msg').textContent = 'Lỗi xóa mẫu: ' + error.message;
+                            } else {
+                                communityPresets = communityPresets.filter(x => x.id !== p.id);
+                                log('Đã xóa mẫu ' + p.t);
+                            }
+                        })
+                        : null
+                )));
 
                 const paths = Array.isArray(S.imagePaths) ? S.imagePaths : [];
                 $('#gallery').replaceChildren(...paths.map((path, i) => {
@@ -1067,16 +1154,43 @@
                 start = Date.now();
                 tick();
             };
-            $('#share').onclick = () => {
-                const { name, details, state, type } = S;
-                S.presets.push({
+            $('#share').onclick = async () => {
+                if (!currentUser || !sb) {
+                    $('#msg').textContent = 'Bạn cần đăng nhập ở Trang chủ để chia sẻ mẫu lên cộng đồng.';
+                    return;
+                }
+                const { name, details, state, type, b1, u1, b2, u2 } = S;
+                const author_name = currentUser.user_metadata?.username || currentUser.email || 'Thành viên';
+                let big = '', small = '';
+                try {
+                    big = await thumb(S.big, 200);
+                    small = await thumb(S.small, 64);
+                } catch (e) {
+                    $('#msg').textContent = 'Không đọc được ảnh của thẻ, hãy thử chọn lại ảnh.';
+                    return;
+                }
+                const { error } = await sb.from('community_presets').insert({
+                    big,
+                    small,
+                    user_id: currentUser.id,
+                    author_name,
                     t: name || 'Mẫu của tôi',
-                    name,
-                    details,
-                    state,
-                    type
+                    name: name || '',
+                    details: details || '',
+                    state: state || '',
+                    type: type || 'Playing',
+                    b1: b1 || '',
+                    u1: u1 || '',
+                    b2: b2 || '',
+                    u2: u2 || ''
                 });
-                log('Lưu mẫu mới');
+
+                if (error) {
+                    $('#msg').textContent = 'Lỗi khi chia sẻ mẫu: ' + error.message;
+                } else {
+                    log('Đã chia sẻ mẫu lên cộng đồng');
+                    $('#msg').textContent = 'Đã chia sẻ mẫu lên cộng đồng!';
+                }
                 save();
                 render();
             };
@@ -1095,11 +1209,11 @@
             };
             $('#file').onchange = async e => {
                 if (!currentUser || !sb) {
-                    $('#msg').textContent = 'Bạn cần đăng nhập ở Trang chủ trước khi tải ảnh lên Supabase.';
+                    $('#msg').textContent = 'Bạn cần đăng nhập ở Trang chủ trước khi tải ảnh lên July.';
                     e.target.value = '';
                     return;
                 }
-                $('#msg').textContent = 'Đang tải ảnh lên Supabase...';
+                $('#msg').textContent = 'Đang tải ảnh lên July...';
                 for (const file of e.target.files) {
                     try {
                         const img = await createImageBitmap(file)
@@ -1185,9 +1299,8 @@
             }
             route();
             loadFromSupabase();
+            loadCommunityPresets();
+            subscribeCommunity();
         </script>
     </body>
 </html>
-
-
-
