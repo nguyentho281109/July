@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>July Block</title>
+<link rel="icon" type="image/png" href="july.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+</head>
+<body>
+<script>
+(() => {
+// NHẠC: mã video YouTube (phần sau youtu.be/)
+const TRACKS = ['Jr275pPo5uI', '1k6kScG-kcI', 'qXFCaQgb28k', 'gJAbDSse5WM', '9UcQ7ddVjoc', 'LIKOvbJ-DZg', 'INJuqE_34eQ', 'vLa5jvCJMGk', '4jjOH2FR6-E', 'cthtCRmTcgA', 'XoFALjTUXhw', 'U8VQmgHMngk', 'UsFJPMMu-V0', 'bIyMrhZL2Qk', 'RuiwVCkePUM', 'fpZ6x1bERnY', 'ox-2HnPO1ng', 'Vm5AhyHJCPU', 'l3d3cokVPW4', 'V5FSzBI91kQ', 'H5bnuzWwz_E', 'FN7ALfpGxiI', 'YuUg1xxQJOA', 'abPmZCZZrFA', 'jPjQJYKhhk4'];
+const N = 8, COLORS = ['#ff5d73', '#ffb020', '#31c48d', '#3fa7ff', '#a77bff'];
+const SHAPES = ['1', '11', '111', '1111', '11111', '1|1', '1|1|1', '1|1|1|1', '1|1|1|1|1', '11|11', '111|111', '11|11|11', '111|111|111',
+  '10|11', '01|11', '11|10', '11|01', '100|100|111', '001|001|111', '111|100|100', '111|001|001', '111|010', '010|111', '10|11|10', '01|11|01',
+  '110|011', '011|110', '10|11|01', '01|11|10', '10|10|11', '01|01|11'].map(s => s.split('|'));
+
+const css = document.createElement('style');
+css.textContent = `
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#ffd6e5;--board:#f3a9c4;--cell:#ffeaf2;--accent:#c2185b;--ink:#2b1a33}
+body{margin:0;background:var(--bg);transition:background .8s;color:var(--ink);font:14px/1.5 'Be Vietnam Pro',system-ui,sans-serif}
+#jb{min-height:100dvh;padding:12px}
+button{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:30px;padding:8px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink)}
+#jb .wrap{max-width:820px;margin:auto;display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+#jb .play{width:min(420px,100%,58dvh + 40px)}
+#jb .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#jb .score{font-size:40px;font-weight:800;text-align:center;margin:0}
+#jb .sub{text-align:center;min-height:22px;color:var(--accent);font-weight:700}
+#jb .grid8{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:var(--board);padding:5px;border-radius:12px;touch-action:none}
+#jb .c{aspect-ratio:1;border-radius:5px;background:var(--cell)}
+#jb .c.on,.jb-drag i.on{box-shadow:inset 0 -4px #0004,inset 0 3px #fff5}
+#jb .tray{display:grid;grid-template-columns:repeat(4,1fr);height:110px;margin-top:12px}
+#jb .slot{display:grid;place-content:center;touch-action:none;cursor:grab}
+#jb .mini,.jb-drag{display:grid;gap:2px}
+#jb .mini i{width:14px;height:14px;border-radius:4px}
+.jb-drag{position:fixed;pointer-events:none;z-index:9}.jb-drag i{border-radius:5px}
+#jb .top{width:min(340px,100%)}
+#jb .who{display:flex;align-items:center;gap:8px}
+#jb .who img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+#jb li img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+#jb li{align-items:center;display:flex;gap:10px;padding:8px 10px;border-radius:8px}
+#jb li.me{background:#ffffffb3}#jb li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jb ol{padding:0;list-style:none}
+#jb .over{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;background:color-mix(in srgb,var(--bg) 93%,transparent)}
+#jb .over b{font-size:28px}
+#jb .over [data-a=new]{min-width:230px;font-size:20px;font-weight:800;padding:16px 28px;animation:jbPulse 1.2s ease-in-out infinite alternate}
+#jb .over [data-a=new]:disabled{opacity:.5;cursor:wait}
+#jb .time{width:230px;height:8px;border-radius:9px;background:var(--board);overflow:hidden}
+#jb .time i{display:block;height:100%;background:var(--accent);transform-origin:left;animation:jbTime 5s linear forwards}
+@keyframes jbPulse{to{scale:1.08}}
+@keyframes jbTime{to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){#jb .over [data-a=new]{animation:none}}
+#jb .yt{height:200px;border-radius:12px;overflow:hidden;background:#000}#jb [hidden]{display:none}
+.jb-fx{position:fixed;pointer-events:none;z-index:8;border-radius:5px}
+.jb-word{position:fixed;pointer-events:none;z-index:10;translate:-50% -50%;text-align:center;white-space:nowrap;font-weight:800;font-size:clamp(34px,11vw,56px);color:#ffd35c;paint-order:stroke fill;-webkit-text-stroke:6px #7a2d00;text-shadow:0 6px 0 #7a2d00,0 0 26px #ffb020}
+.jb-word small{display:block;font-size:.5em;color:#fff}
+.jb-quiz{position:fixed;inset:0;z-index:12;display:grid;place-items:center;padding:16px;overflow:auto;background:#060a2aeb;color:#fff;text-align:center}
+.jb-quiz>div{width:min(620px,100%)}
+.jb-quiz h2{color:#ffd35c;font-size:19px}
+.jb-quiz p{font-size:21px;font-weight:700;padding:22px;border:2px solid #ffd35c;border-radius:40px;background:#101a5a}
+.jb-quiz .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.jb-quiz .opts{grid-template-columns:1fr}}
+#jb .jb-quiz button{background:#101a5a;border:2px solid #7c8cff;padding:14px 18px;text-align:left;font-size:16px}
+#jb .jb-quiz button.pick{background:#b45f06;border-color:#ffd35c}
+#jb .jb-quiz button.ok{background:#15803d;border-color:#86efac;animation:jbPulse .35s 4 alternate}
+#jb .jb-quiz button.no{background:#b91c1c;border-color:#fca5a5}
+.jb-clock{width:70px;height:70px;margin:0 auto;display:grid;place-items:center;border-radius:50%;font-size:26px;font-weight:800}
+.jb-quiz b{display:block;min-height:28px;margin-top:16px;font-size:18px}
+#jb .lobby{margin-bottom:14px}
+#jb .invite{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#jb .invite img,#jb .foepic{width:36px;height:36px;border-radius:50%;object-fit:cover}
+#jb .invite span{flex:1}
+#jb .vs{display:none;text-align:center}#jb.duel .vs{display:block}#jb.duel .top>:not(.vs){display:none}
+#jb .vsbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+#jb .vsbar div{display:grid;overflow:hidden}#jb .vsbar div b{font-size:32px}
+#jb .clock{font-size:26px;color:var(--accent)}
+#jb .foe{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:5px;background:var(--board);border-radius:12px;margin:10px auto}
+#jb .foe i{aspect-ratio:1;border-radius:4px;background:var(--cell)}
+.jb-vs{position:fixed;inset:0;z-index:11;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;background:color-mix(in srgb,var(--bg) 90%,transparent)}
+.jb-vs b{font-size:52px;color:var(--accent)}
+@media(max-width:860px){#jb.duel .top{order:-1}#jb .foe{max-width:140px}}
+.jb-curtain{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:18px;background:#ffd6e5}
+.jb-curtain div{display:flex;gap:8px}
+.jb-curtain i{width:34px;height:34px;border-radius:8px;box-shadow:inset 0 -5px #0004,inset 0 4px #fff5}
+.jb-curtain b{font-size:40px;font-weight:800;color:#c2185b}
+.jb-neon{animation:jbNeon .9s linear infinite}
+@keyframes jbNeon{0%,100%{box-shadow:0 0 6px 2px #0ff;filter:hue-rotate(0deg)}50%{box-shadow:0 0 14px 5px #f0f;filter:hue-rotate(180deg)}}
+#jb.jb-noir .grid8,#jb.jb-noir .tray{filter:grayscale(1) contrast(1.2)}
+#jb.jb-noir .lobby,#jb.jb-noir .music,#jb.jb-noir .rank,#jb.jb-noir .vs{background:#ffffff14}
+#jb.jb-noir li.me{background:#ffffff26}
+.jb-make{width:min(380px,92vw);border:0;border-radius:20px;padding:20px;background:var(--cell);color:var(--ink)}
+.jb-make::backdrop{background:#2b1a3399}
+.jb-make h2{margin:0;font-size:20px}
+.jb-make fieldset{border:0;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.jb-make legend{font-weight:700;margin-bottom:6px}
+.jb-make fieldset label{position:relative;cursor:pointer}
+.jb-make fieldset input{position:absolute;opacity:0}
+.jb-make fieldset span{display:block;text-align:center;padding:10px 4px;border-radius:10px;background:var(--board);font-weight:700;box-shadow:inset 0 -4px #0002}
+.jb-make input:checked+span{background:var(--accent);color:#fff}
+.jb-make input:focus-visible+span{outline:3px solid var(--ink)}
+.jb-make .nt{display:block;margin-top:14px;font-weight:700}
+.jb-make .nt input{width:100%;font:inherit;padding:10px;border:2px solid var(--board);border-radius:10px}
+.jb-make p{display:flex;gap:8px;justify-content:flex-end;margin:16px 0 0}
+#jb .invite span small{display:block;overflow-wrap:anywhere}
+/* ---- Bố cục mới: mỗi chức năng một khung riêng ---- */
+#jb .wrap{max-width:1080px;display:grid;gap:16px;align-items:start;justify-content:center;grid-template-columns:260px minmax(0,420px) 300px;grid-template-rows:auto 1fr;grid-template-areas:"lobby play rank" "music play rank"}
+#jb .top{display:contents}
+#jb .play{grid-area:play;justify-self:center;width:min(420px,100%,58dvh + 40px)}
+#jb .lobby,#jb .music,#jb .rank,#jb .vs{min-width:0;margin:0;padding:14px;border-radius:16px;background:#ffffff73}
+#jb .lobby{grid-area:lobby}#jb .music{grid-area:music}#jb .rank{grid-area:rank}
+#jb .vs{grid-area:1/1/3/2}
+#jb .top h2{margin:0 0 10px;font-size:18px}
+#jb .lobby h2{margin-top:14px}
+#jb .lobby>button,#jb .music button{width:100%}
+#jb .lobby .msg,#jb .rank .state{margin:6px 0 0}
+#jb .lobby .msg:empty,#jb .rank .state:empty{display:none}
+#jb .music p{margin:10px 0 0}
+#jb .rank ol{margin:0}
+@media(max-width:1059px){
+#jb .wrap{max-width:760px;grid-template-columns:minmax(0,420px) minmax(0,300px);grid-template-rows:auto auto 1fr;grid-template-areas:"play lobby" "play rank" "play music"}
+#jb .vs{grid-area:1/2/4/3}
+}
+@media(max-width:719px){
+#jb .wrap{grid-template-columns:minmax(0,420px);grid-template-rows:none;grid-template-areas:"play" "lobby" "rank" "music"}
+#jb .vs{grid-area:auto;order:-1}
+#jb.duel .wrap{grid-template-areas:none}#jb.duel .play{grid-area:auto}
+}`;
+document.head.append(css);
+
+const dlg = document.createElement('main');
+dlg.id = 'jb';
+dlg.setAttribute('aria-label', 'July Block');
+dlg.innerHTML = `<div class="wrap"><div class="play">
+<div class="bar"><button data-a="close">Thoát</button><b class="who"></b><button data-a="mute">Tắt nhạc</button></div>
+<p class="score">0</p><div class="sub" role="status"></div><div class="grid8"></div><div class="tray"></div>
+<div class="over" hidden><b>Hết chỗ đặt rồi!</b><button data-a="new">Chơi ván mới</button><div class="time"><i></i></div><button data-a="close">Thoát</button></div></div>
+<div class="top"><div class="lobby"><button data-a="invite">Tạo lời mời thách đấu</button><p class="msg" role="status"></p><h2>Phòng đang chờ</h2><div class="invites">Chưa có ai mời. Bấm nút trên để tạo phòng.</div></div><div class="vs"><div class="vsbar"><div><span>Bạn</span><b class="mine">0</b></div><b class="clock">5:00</b><div><span class="foename"></span><b class="theirs">0</b></div></div><img class="foepic" alt=""><div class="foe"></div><button data-a="give">Đầu hàng</button></div><div class="music"><div class="yt"><div id="ytp"></div></div><p><button data-a="next">Đổi bài ngẫu nhiên</button></p></div><div class="rank"><h2>Bảng xếp hạng</h2><div class="state"></div><ol></ol></div></div></div>`;
+document.body.append(dlg);
+const LEVEL = { easy: 'Dễ', normal: 'Thường', hard: 'Khó' };
+const radios = (name, list, on) => list.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === on ? ' checked' : ''}><span>${t}</span></label>`).join('');
+const make = dlg.appendChild(Object.assign(document.createElement('dialog'), { className: 'jb-make' }));
+make.innerHTML = `<form><h2>Tạo phòng thách đấu</h2>
+<fieldset><legend>Độ khó</legend>${radios('level', Object.entries(LEVEL), 'normal')}</fieldset>
+<fieldset><legend>Thời gian</legend>${radios('minutes', [['2', '2 phút'], ['5', '5 phút'], ['10', '10 phút']], '5')}</fieldset>
+<label class="nt">Ghi chú<input name="note" maxlength="80" placeholder="Ví dụ: ai thua mời trà sữa"></label>
+<p><button type="button" data-a="cancel">Huỷ</button><button data-a="send">Gửi lời mời</button></p></form>`;
+make.querySelector('form').onsubmit = e => e.preventDefault();
+const q = s => dlg.querySelector(s);
+const grid = q('.grid8'), tray = q('.tray');
+const cells = Array.from({ length: N * N }, () => grid.appendChild(Object.assign(document.createElement('div'), { className: 'c' })));
+
+// ---- Màu giao diện: [nền, khung bàn, ô trống, màu nhấn] ----
+const THEMES = [
+  ['#ffd6e5', '#f3a9c4', '#ffeaf2', '#c2185b'], // hồng nhạt (lúc mới vào)
+  ['#d4f5e4', '#93d9b8', '#eafbf2', '#087f5b'],
+  ['#d6ecff', '#9fcbf2', '#ebf6ff', '#1864ab'],
+  ['#e8dcff', '#bfa6f0', '#f3edff', '#6741d9'],
+  ['#ffe3d0', '#f7b58c', '#fff1e8', '#b34700'],
+  ['#fff4c2', '#e8d26a', '#fffbe6', '#7a6000']
+];
+let theme = 0;
+let noirUntil = 0, noirTimer;
+// Hết 30 giây (hoặc sang ván khác) thì trả lại màu thường
+function endNoir() {
+  clearTimeout(noirTimer);
+  noirUntil = 0;
+  setTheme(theme);
+}
+function setTheme(i) {
+  theme = i % THEMES.length;
+  if (Date.now() < noirUntil) return; // đang tối thì chưa đổi màu
+  dlg.classList.remove('jb-noir');
+  document.documentElement.style.removeProperty('--ink');
+  ['--bg', '--board', '--cell', '--accent'].forEach((name, k) => document.documentElement.style.setProperty(name, THEMES[theme][k]));
+}
+
+// ---- Hiệu ứng ----
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const play = (el, frames, opt) => el.animate(frames, { fill: 'both', ...opt }).finished.then(() => el.remove());
+function bit(x, y, size, color) {
+  const d = dlg.appendChild(document.createElement('i'));
+  d.className = 'jb-fx';
+  d.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${color}`;
+  return d;
+}
+function burst(x, y, color, count, reach, delay = 0) {
+  for (let k = 0; k < count; k++) {
+    const a = Math.random() * Math.PI * 2, far = reach * (.4 + Math.random());
+    const dx = Math.cos(a) * far, dy = Math.sin(a) * far;
+    play(bit(x, y, 5 + Math.random() * 7, color), [
+      { translate: '0 0', opacity: 1 },
+      { translate: `${dx}px ${dy}px`, opacity: 1, offset: .6 },
+      { translate: `${dx * 1.2}px ${dy + reach}px`, rotate: '300deg', opacity: 0 }
+    ], { duration: 600 + Math.random() * 400, delay, easing: 'ease-out' });
+  }
+}
+function word(title, detail) {
+  dlg.querySelector('.jb-word')?.remove();
+  const r = grid.getBoundingClientRect(), w = dlg.appendChild(document.createElement('div'));
+  w.className = 'jb-word';
+  w.setAttribute('aria-hidden', 'true');
+  w.style.left = r.left + r.width / 2 + 'px';
+  w.style.top = r.top + r.height / 2 + 'px';
+  w.append(title, Object.assign(document.createElement('small'), { textContent: detail }));
+  play(w, calm.matches ? [{ opacity: 1 }, { opacity: 1 }] : [
+    { scale: .2, opacity: 0, rotate: '-10deg' },
+    { scale: 1.25, opacity: 1, rotate: '3deg', offset: .18 },
+    { scale: 1, rotate: '0deg', offset: .3 },
+    { scale: 1, opacity: 1, offset: .75 },
+    { scale: 1.1, opacity: 0, transform: 'translateY(-60px)' }
+  ], { duration: 1300 });
+}
+// Dải cầu vồng chạy ngang qua bàn chơi
+function rainbow() {
+  if (calm.matches) return;
+  const r = grid.getBoundingClientRect();
+  const box = dlg.appendChild(document.createElement('div'));
+  box.style.cssText = `position:fixed;pointer-events:none;z-index:8;overflow:hidden;border-radius:12px;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  const band = box.appendChild(document.createElement('i'));
+  band.style.cssText = 'position:absolute;top:0;bottom:0;left:0;width:200%;opacity:.8;background:linear-gradient(110deg,transparent 10%,#ff3b3b 22%,#ff9500 32%,#ffd60a 42%,#34c759 52%,#0a84ff 64%,#af52de 76%,transparent 90%)';
+  band.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(50%)' }],
+    { duration: 1300, easing: 'ease-in-out', fill: 'both' }).onfinish = () => box.remove();
+}
+
+// Đạt 1000 điểm: nốt nhạc bay lên phía dưới bảng (mỗi ván một lần)
+// Mốc 1000: mọi khối nổ tung, dọn bàn rồi chuyển sang đen trắng
+function explode() {
+  const game = g;
+  const from = cells.map((el, i) => ({ r: el.getBoundingClientRect(), c: g.board[i] }));
+  g.board.fill(null);
+  draw();
+  setTimeout(() => {
+    if (g !== game) return;
+    noirUntil = Date.now() + 30000;
+    clearTimeout(noirTimer);
+    noirTimer = setTimeout(endNoir, 30000);
+    dlg.classList.add('jb-noir');
+    ['--bg', '--board', '--cell', '--accent', '--ink'].forEach((v, k) => document.documentElement.style.setProperty(v, ['#050505', '#1c1c1c', '#363636', '#777777', '#f4f4f4'][k]));
+  }, 700);
+  word(`${g.next - 1500}!`, 'Bùng nổ');
+  [880, 660, 440, 220, 110].forEach((f, i) => tone(f, i * .12, .6, 'sawtooth', .12, f / 2));
+  if (calm.matches) return;
+  rainbow();
+  from.filter((_, i) => i % 2 === 0).forEach(({ r, c }, i) => { // nhẹ máy: còn 32 mảnh
+    const color = c === null ? `hsl(${i * 23 % 360} 100% 60%)` : COLORS[c];
+    const x = Math.random() * innerWidth - r.left, y = Math.random() * innerHeight - r.top;
+    const piece = bit(r.left, r.top, r.width, color);
+    
+    play(piece, [
+      { translate: '0 0', scale: 1, opacity: 1 },
+      { translate: `${x}px ${y}px`, rotate: `${Math.random() * 720 - 360}deg`, scale: 1.3, opacity: 1, offset: .6 },
+      { translate: `${x * 1.1}px ${y + 180}px`, rotate: '540deg', scale: 0, opacity: 0 }
+    ], { duration: 1500, delay: 0, easing: 'cubic-bezier(.16,.8,.3,1)' });
+  });
+}
+// Khối neon: nhiễu glitch khắp màn hình
+function glitch() {
+  for (let i = 0; i < 14; i++) tone(100 + Math.random() * 1500, i * .06, .05, 'square', .08);
+  if (calm.matches) return;
+  q('.wrap').animate([0, 1, -1, .7, -.8, .4, 0].map(v => ({ translate: `${v * 18}px 0`, transform: `skewX(${v * 5}deg)`, filter: `hue-rotate(${v * 160}deg) saturate(${1 + Math.abs(v) * 2})` })),
+    { duration: 1000, easing: 'steps(18)' });
+  for (let i = 0; i < 26; i++) {
+    const bar = bit(0, Math.random() * innerHeight, 0, ['#00ffff', '#ff00cc', '#39ff14'][i % 3]);
+    bar.style.width = '100vw';
+    bar.style.height = 2 + Math.random() * 22 + 'px';
+    bar.style.mixBlendMode = 'difference';
+    play(bar, [0, 1, 2, 3, 4].map(k => ({ translate: `${k < 4 ? (Math.random() - .5) * 200 : 0}px 0`, opacity: k < 4 ? Math.random() * .8 : 0 })),
+      { duration: 600 + Math.random() * 500, easing: 'steps(8)' });
+  }
+}
+function milestone() {
+  // Các mốc: 1000, 2500, 4000, 5500...
+  if (g.noted && !g.next) for (g.next = 2500; g.next <= g.score;) g.next += 1500;
+  if (g.score < (g.next || 1000)) return;
+  for (g.next ||= 1000; g.next <= g.score;) g.next += 1500;
+  g.noted = true;
+  explode();
+  if (calm.matches) return;
+  const r = tray.getBoundingClientRect(), colors = ['#ff3b3b', '#ff9500', '#e6a800', '#34c759', '#0a84ff', '#af52de'];
+  for (let i = 0; i < 8; i++) {
+    const note = dlg.appendChild(document.createElement('span'));
+    note.textContent = '♪♫♩♬'[i % 4];
+    note.setAttribute('aria-hidden', 'true');
+    note.style.cssText = `position:fixed;pointer-events:none;z-index:8;font-size:${22 + Math.random() * 20}px;color:${colors[i % 6]};left:${r.left + Math.random() * (r.width - 30)}px;top:${r.bottom - 40}px`;
+    const sway = (Math.random() - .5) * 60;
+    note.animate([
+      { transform: 'translate(0,0) rotate(-15deg)', opacity: 0 },
+      { transform: `translate(${sway}px,-40px) rotate(15deg)`, opacity: 1, offset: .3 },
+      { transform: `translate(${-sway}px,${-r.height}px) rotate(-10deg)`, opacity: 0 }
+    ], { duration: 1600 + Math.random() * 800, delay: i * 110, easing: 'ease-out', fill: 'both' }).onfinish = () => note.remove();
+  }
+}
+
+function effects(placed, gone, lines, bonus, clean, done, type) {
+  if (lines || done || type) {
+    const title = type === 'neon' ? 'GLITCH!' : clean ? 'All Clear!' : type ? (type === 'bomb' ? 'Boom!' : 'Cầu vồng!') : done ? 'Good job!' : ['Good!', 'Great!', 'Excellent!', 'Unbelievable!'][Math.min(lines, 4) - 1];
+    word(title, bonus ? (g.combo > 1 ? `Combo x${g.combo}  ` : '') + `+${bonus}` : '');
+  }
+  if (calm.matches) return;
+  // Ô vừa đặt nảy lên và loé sáng
+  placed.filter(k => g.board[k] !== null).forEach((k, j) => cells[k].animate([
+    { scale: 1.35, filter: 'brightness(2)' }, { scale: .88, offset: .6 }, { scale: 1, filter: 'brightness(1)' }
+  ], { duration: 340, delay: j * 30, easing: 'ease-out' }));
+  if (!gone.length) return;
+  // Ô bị dọn loé trắng, co lại rồi vỡ vụn lần lượt
+  gone.forEach(([k, color], j) => {
+    const r = cells[k].getBoundingClientRect(), delay = j * 18;
+    play(bit(r.left, r.top, r.width, color), [
+      { scale: 1, filter: 'brightness(1)' },
+      { scale: 1.2, filter: 'brightness(2.5)', offset: .35 },
+      { scale: 0, rotate: '90deg', filter: 'brightness(2)' }
+    ], { duration: 420, delay });
+    burst(r.left + r.width / 2, r.top + r.height / 2, color, 4, 50, delay + 120);
+  });
+  // Rung lắc: càng nhiều hàng càng mạnh, dọn sạch bàn rung mạnh nhất
+  const p = clean ? 18 : Math.min(4 + lines * 3, 14);
+  grid.animate([0, 1, -1, .8, -.8, .5, -.5, .2, 0].map((v, i) => ({
+    translate: `${v * p}px ${(i % 2 ? -v : v) * p / 2}px`, rotate: `${v * p / 12}deg`
+  })), { duration: clean ? 800 : 450 });
+  if (clean) {
+    const r = grid.getBoundingClientRect();
+    COLORS.forEach((c, i) => burst(r.left + r.width / 2, r.top + r.height / 2, c, 16, r.width / 2, i * 90));
+  }
+}
+
+// ---- Chuyển trang ----
+const smooth = 'cubic-bezier(.19,1,.22,1)';
+function curtain() {
+  const d = document.body.appendChild(document.createElement('div'));
+  d.className = 'jb-curtain';
+  d.setAttribute('aria-hidden', 'true');
+  const row = d.appendChild(document.createElement('div'));
+  COLORS.forEach(c => row.appendChild(document.createElement('i')).style.background = c);
+  d.append(Object.assign(document.createElement('b'), { textContent: 'July Block' }));
+  return d;
+}
+const circle = size => ({ clipPath: `circle(${size}% at 50% 50%)` });
+function intro() {
+  if (calm.matches) return;
+  const d = curtain();
+  d.querySelectorAll('i').forEach((el, k) => el.animate([
+    { translate: '0 -70px', rotate: '-90deg', opacity: 0 }, { translate: '0 10px', opacity: 1, offset: .7 }, { translate: '0 0', rotate: '0deg', opacity: 1 }
+  ], { duration: 500, delay: k * 90, fill: 'backwards' }));
+  d.animate([circle(150), circle(0)], { duration: 750, delay: 1000, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' })
+    .onfinish = () => d.remove();
+  const rise = (el, delay) => el.animate([{ opacity: 0, translate: '0 34px' }, { opacity: 1, translate: '0 0' }],
+    { duration: 700, delay, easing: smooth, fill: 'backwards' });
+  rise(q('.bar'), 1250);
+  rise(q('.score'), 1350);
+  rise(grid, 1400);
+  // Các ô hiện dần theo đường chéo
+  cells.forEach((el, i) => el.animate([
+    { scale: 0, rotate: '-45deg', opacity: 0 }, { scale: 1.18, opacity: 1, offset: .7 }, { scale: 1, rotate: '0deg', opacity: 1 }
+  ], { duration: 500, delay: 1550 + (i % N + (i / N | 0)) * 70, fill: 'backwards' }));
+  rise(tray, 2600);
+  dlg.querySelectorAll('.top>*').forEach(el => rise(el, 2800));
+}
+
+// ---- Nhạc YouTube ----
+let yt, ready = false, muted = false, fails = 0, last = Math.random() * TRACKS.length | 0;
+window.onYouTubeIframeAPIReady = () => {
+  yt = new YT.Player('ytp', {
+    width: '100%', height: 200, videoId: TRACKS[last],
+    playerVars: { playsinline: 1, rel: 0 },
+    events: {
+      onReady: () => { ready = true; if (muted) yt.mute(); yt.playVideo(); },
+      onStateChange: e => { if (e.data === 0) music(); if (e.data === 1) fails = 0; },
+      onError: () => { if (++fails < TRACKS.length) music(); }
+    }
+  });
+};
+document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.youtube.com/iframe_api' }));
+function music() {
+  let i;
+  do i = Math.random() * TRACKS.length | 0; while (TRACKS.length > 1 && i === last);
+  last = i;
+  if (ready) yt.loadVideoById(TRACKS[i]);
+}
+
+// ---- Âm thanh (tạo bằng Web Audio, không cần file) ----
+let ac, bus;
+// Đường tiếng chung: lọc bớt chói, thêm chút vang và giữ âm lượng đều
+function makeBus() {
+  const input = ac.createGain(), soft = ac.createBiquadFilter(), comp = ac.createDynamicsCompressor();
+  const echo = ac.createDelay(), back = ac.createGain(), wet = ac.createGain();
+  soft.type = 'lowpass'; soft.frequency.value = 3800;
+  echo.delayTime.value = .13; back.gain.value = .28; wet.gain.value = .3;
+  input.connect(soft); soft.connect(comp); comp.connect(ac.destination);
+  soft.connect(echo); echo.connect(back).connect(echo); echo.connect(wet).connect(comp);
+  return input;
+}
+function tone(freq, at, dur, type = 'triangle', vol = .25, slide) {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    v.gain.setValueAtTime(.001, t); v.gain.linearRampToValueAtTime(vol, t + .015); // vào tiếng từ từ cho đỡ gắt
+    v.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(v).connect(bus ||= makeBus()); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+// Tiếng đặt khối giữ nguyên bản gốc: phát thẳng, không lọc, không vang
+function tap(freq, dur, type, vol, slide) {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+
+// Mỗi giai điệu: [kiểu sóng, các nốt, khoảng cách giữa nốt, độ ngân]
+const TUNES = [
+  ['sine', [523, 659, 784, 1047], .08, .35],        // chuông trong
+  ['triangle', [587, 740, 880, 1175], .07, .25],    // đàn gỗ
+  ['sine', [1047, 880, 1319, 1568], .09, .4],       // hộp nhạc
+  ['triangle', [392, 523, 659, 784], .06, .22],     // bậc thang
+  ['sine', [659, 988, 831, 1319], .1, .3],          // giọt nước
+  ['sine', [440, 554, 659, 880], .05, .5]           // hợp âm ấm
+];
+let lastTune = -1;
+const sfx = {
+  place() { tap(320, .12, 'sine', .45, 110); tap(900, .04, 'square', .08); },
+  clear(n, clean, type) {
+    if (type === 'bomb') { tone(140, .03, .45, 'sine', .4, 40); tone(90, .05, .35, 'triangle', .2, 35); }
+    if (type === 'rainbow' || type === 'neon') [523, 587, 659, 784, 880, 1047, 1175, 1319].forEach((f, i) => tone(f, .05 + i * .05, .3, 'sine', .15));
+    if (type && !clean) return;
+    // Mỗi hàng bị phá phát một giai điệu, không trùng giai điệu liền trước
+    let at = .1;
+    if (n) tone(131, .08, .4, 'sine', .35, 65); // nhịp trầm cho đã tai
+    for (let line = 0; line < Math.max(1, Math.min(n, 4)); line++) {
+      let k;
+      do k = Math.random() * TUNES.length | 0; while (k === lastTune);
+      lastTune = k;
+      const [wave, notes, gap, dur] = TUNES[k];
+      notes.forEach((f, i) => { tone(f, at + i * gap, dur, wave, .18); tone(f / 2, at + i * gap, dur, 'sine', .08); });
+      at += notes.length * gap + .06;
+    }
+    if (clean) [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, at + i * .09, .5, 'sine', .15));
+  },
+  over() { [440, 370, 294, 220].forEach((f, i) => tone(f, .35 + i * .18, .25, 'sine')); }
+};
+
+// ---- Đếm ngược 5 giây trước khi được chơi ván mới ----
+let count;
+function showOver(show) {
+  const box = q('.over');
+  if (show !== box.hidden) return;
+  box.hidden = !show;
+  clearInterval(count);
+  if (!show) return;
+  const b = box.querySelector('[data-a=new]');
+  let left = 5;
+  b.disabled = true;
+  b.textContent = `Chờ ${left} giây`;
+  count = setInterval(() => {
+    if (--left > 0) { b.textContent = `Chờ ${left} giây`; return; }
+    clearInterval(count);
+    b.disabled = false;
+    b.textContent = 'Chơi ván mới';
+  }, 1000);
+}
+
+// ---- Trạng thái ván chơi ----
+let g, user = null, timer, queue = Promise.resolve(), duel = null;
+const key = () => 'july_block4_' + (user?.id || 'guest');
+const rnd = n => Math.random() * n | 0;
+const fits = (s, r, c) => SHAPES[s].every((row, y) => [...row].every((v, x) =>
+  v === '0' || (r + y >= 0 && c + x >= 0 && r + y < N && c + x < N && g.board[(r + y) * N + c + x] === null)));
+const canPlace = p => g.board.some((_, i) => fits(p.s, i / N | 0, i % N));
+const isOver = () => !g.pieces.some(p => p && canPlace(p));
+
+// Các ô trong vùng nổ 3x3 quanh ô k
+const blast = (k, d = 1) => {
+  const r = k / N | 0, c = k % N, out = [];
+  for (let y = Math.max(0, r - d); y <= Math.min(N - 1, r + d); y++)
+    for (let x = Math.max(0, c - d); x <= Math.min(N - 1, c + d); x++) out.push(y * N + x);
+  return out;
+};
+
+// Phát 4 hình: xếp thử từng hình lên bản sao của bàn, nên luôn tồn tại ít nhất một cách đặt hết cả bộ
+function deal(board, level = duel?.on ? duel.level : 'normal') {
+  let sim = [...board];
+  // Mỗi bộ mới: 20% có 1 khối bom, 5% có 1 khối cầu vồng
+  const special = [], at = rnd(4);
+  const r = { easy: [.2, .1, .04], hard: [.05, 0, 0] }[level] || [.1, .05, .02];
+  ['bomb', 'rainbow', 'neon'].forEach((t, i) => { if (Math.random() < r[i]) special[(at + i) % 4] = t; });
+  const set = [0, 1, 2, 3].map(j => {
+    if (special[j]) {
+      const empty = sim.flatMap((v, k) => v === null ? [k] : []), k = empty[rnd(empty.length)];
+      if (special[j] === 'neon') sim.fill(null);
+      else blast(k, special[j] === 'rainbow' ? 2 : 1).forEach(x => sim[x] = null);
+      return { s: 0, c: rnd(COLORS.length), type: special[j] };
+    }
+    const options = [];
+    SHAPES.forEach((shp, s) => {
+      const spots = [];
+      for (let r = 0; r <= N - shp.length; r++) for (let c = 0; c <= N - shp[0].length; c++)
+        if (shp.every((row, y) => [...row].every((v, x) => v === '0' || sim[(r + y) * N + c + x] === null))) spots.push([r, c]);
+      if (spots.length) options.push({ s, spots });
+    });
+    const size = o => SHAPES[o.s].join('').split('1').length - 1;
+    const fav = level === 'easy' ? options.filter(o => size(o) <= 3) : level === 'hard' ? options.filter(o => size(o) >= 4) : [];
+    const pool = fav.length && Math.random() < .75 ? fav : options;
+    const { s, spots } = pool[rnd(pool.length)], [r, c] = spots[rnd(spots.length)];
+    SHAPES[s].forEach((row, y) => [...row].forEach((v, x) => { if (v === '1') sim[(r + y) * N + c + x] = 0; }));
+    const full = new Set();
+    for (let a = 0; a < N; a++) {
+      const row = [...Array(N)].map((_, b) => a * N + b), col = [...Array(N)].map((_, b) => b * N + a);
+      for (const line of [row, col]) if (line.every(k => sim[k] !== null)) line.forEach(k => full.add(k));
+    }
+    full.forEach(k => sim[k] = null);
+    return { s, c: rnd(COLORS.length) };
+  });
+  return set.sort(() => Math.random() - .5);
+}
+
+function newGame() {
+  endNoir();
+  g = { id: crypto.randomUUID(), board: Array(64).fill(null), pieces: deal(Array(64).fill(null)), score: 0, lines: 0, combo: 0, best: 0, start: Date.now() };
+  q('.sub').textContent = '';
+  setTheme(0);
+  draw();
+}
+
+function draw() {
+  cells.forEach((el, i) => {
+    const v = g.board[i];
+    el.className = v === null ? 'c' : 'c on';
+    el.style.background = v === null ? '' : COLORS[v];
+    el.style.opacity = '';
+  });
+  q('.score').textContent = g.score;
+  tray.replaceChildren(...g.pieces.map((p, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    if (p) {
+      slot.append(shape(p, 'mini'));
+      slot.style.opacity = canPlace(p) ? 1 : .35;
+      slot.onpointerdown = e => drag(e, i, slot);
+    }
+    return slot;
+  }));
+  showOver(!duel?.on && isOver());
+  if (duel?.on) q('.mine').textContent = g.score;
+}
+
+function shape(p, cls, size) {
+  const box = document.createElement('div');
+  box.className = cls;
+  box.style.gridTemplateColumns = `repeat(${SHAPES[p.s][0].length},${size ? size + 'px' : 'auto'})`;
+  for (const v of SHAPES[p.s].join('')) {
+    const i = document.createElement('i');
+    if (size) i.style.height = size + 'px';
+    if (v === '1') { i.style.background = COLORS[p.c]; i.className = 'on'; }
+    if (p.type) {
+      i.style.background = p.type === 'bomb' ? '#2b2b35' : 'conic-gradient(#ff3b3b,#ff9500,#ffd60a,#34c759,#0a84ff,#af52de,#ff3b3b)';
+      i.textContent = p.type === 'bomb' ? '💣' : '';
+      if (p.type === 'neon') i.classList.add('jb-neon');
+      i.style.cssText += `;display:grid;place-items:center;font-style:normal;line-height:1;font-size:${size ? size * .7 : 11}px`;
+      if (!size) i.style.cssText += ';width:18px;height:18px';
+    }
+    box.append(i);
+  }
+  return box;
+}
+
+// ---- Kéo thả ----
+function drag(e, i, slot) {
+  e.preventDefault();
+  if (duel?.on && (duel.wait > 0 || duel.over)) return;
+  const game = g, p = g.pieces[i], size = cells[0].getBoundingClientRect().width, step = size + 2;
+  const ghost = dlg.appendChild(shape(p, 'jb-drag', size));
+  const w = SHAPES[p.s][0].length * step, h = SHAPES[p.s].length * step;
+  const lift = e.pointerType === 'touch' ? 60 : 0;
+  let spot = null;
+  slot.style.visibility = 'hidden';
+  const move = ev => {
+    const x = ev.clientX - w / 2, y = ev.clientY - h / 2 - lift, o = cells[0].getBoundingClientRect();
+    ghost.style.left = x + 'px'; ghost.style.top = y + 'px';
+    const r = Math.round((y - o.top) / step), c = Math.round((x - o.left) / step);
+    draw.preview?.();
+    spot = fits(p.s, r, c) ? [r, c] : null;
+    if (!spot) return;
+    SHAPES[p.s].forEach((row, dy) => [...row].forEach((v, dx) => {
+      if (v !== '1') return;
+      const el = cells[(r + dy) * N + c + dx];
+      el.style.background = COLORS[p.c]; el.style.opacity = .45;
+    }));
+  };
+  draw.preview = () => cells.forEach((el, k) => { if (g.board[k] === null) el.style.background = el.style.opacity = ''; });
+  const end = ev => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', end);
+    removeEventListener('pointercancel', end);
+    ghost.remove();
+    if (spot && ev.type === 'pointerup' && g === game && !duel?.over) place(i, ...spot); else draw();
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+  move(e);
+}
+
+function place(i, r, c) {
+  const p = g.pieces[i];
+  const placed = [];
+  SHAPES[p.s].forEach((row, y) => [...row].forEach((v, x) => { if (v === '1') { const k = (r + y) * N + c + x; g.board[k] = p.c; placed.push(k); g.score++; } }));
+  const clear = new Set();
+  let n = 0;
+  for (let a = 0; a < N; a++) {
+    const row = [...Array(N)].map((_, b) => a * N + b), col = [...Array(N)].map((_, b) => b * N + a);
+    for (const line of [row, col]) if (line.every(k => g.board[k] !== null)) { n++; line.forEach(k => clear.add(k)); }
+  }
+  // Bom xoá vùng 3x3, cầu vồng xoá cả bàn; mỗi ô bị phá được 10 điểm
+  let extra = 0;
+  if (p.type) (p.type === 'neon' ? [...g.board.keys()] : blast(r * N + c, p.type === 'rainbow' ? 2 : 1)).forEach(k => {
+    if (g.board[k] === null) return;
+    if (!clear.has(k) && k !== r * N + c) extra += 10;
+    clear.add(k);
+  });
+  const gone = [...clear].map(k => [k, COLORS[g.board[k]]]);
+  clear.forEach(k => g.board[k] = null);
+  const clean = clear.size > 0 && g.board.every(v => v === null);
+  g.combo = n ? g.combo + 1 : 0;
+  g.best = Math.max(g.best, g.combo);
+  g.lines += n;
+  const bonus = n * n * 10 * Math.max(1, g.combo) + extra;
+  g.score += bonus;
+  q('.sub').textContent = bonus ? `+${bonus}` + (g.combo > 1 ? `  Combo x${g.combo}` : '') : '';
+  g.pieces[i] = null;
+  const done = g.pieces.every(x => !x); // vừa xếp hết cả bộ hình
+  if (done || clean) g.pieces = deal(g.board); // xếp hết bộ hoặc dọn sạch bàn thì phát khối mới
+  draw();
+  const lucky = done && Math.random() < .2; // khoảng 2 trong 10 lần mới có Good job
+  effects(placed, gone, n, bonus, clean, lucky, p.type);
+  if (lucky || p.type === 'rainbow') rainbow();
+  if (p.type === 'neon') glitch();
+  if (lucky && !n && !p.type) sfx.clear(2);
+  milestone();
+  sfx.place();
+  if (n || clean) setTheme(theme + 1); // ghi điểm thưởng hoặc dọn sạch thì đổi màu
+  if (n || p.type) sfx.clear(n, clean, p.type);
+  if (isOver()) sfx.over();
+  push();
+  if (!duel?.on) try { isOver() ? localStorage.removeItem(key()) : localStorage.setItem(key(), JSON.stringify(g)); } catch (e) {}
+  clearTimeout(timer);
+  timer = setTimeout(save, isOver() ? 0 : 1500);
+}
+
+// ---- Supabase ----
+let profileName = '', profileAvatar = '';
+let myPic = '';
+const thumb = src => new Promise((ok, fail) => {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const k = Math.max(96 / img.width, 96 / img.height), w = img.width * k, h = img.height * k;
+    c.getContext('2d').drawImage(img, (96 - w) / 2, (96 - h) / 2, w, h);
+    try { ok(c.toDataURL('image/jpeg', .82)); } catch (e) { fail(e); }
+  };
+  img.onerror = fail;
+  img.src = src;
+});
+async function loadAvatar() {
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const dc = read('mh_discord_profile_v1');
+  const isDc = read('mh_demo_session_v1')?.method === 'Discord' && dc;
+  const custom = isDc ? (read('mh_discord_custom_v1') || {})[dc.id] || {} : {};
+  const m = user?.user_metadata || {};
+  let src = isDc ? custom.avatar || dc.avatarUrl : profileAvatar || m.avatar_url || m.picture;
+  if (!src) return '';
+  if (!/^(https?:|data:)/i.test(src)) {
+    const res = await window.sb?.storage.from('user-assets').createSignedUrl(src, 3600);
+    src = res?.data?.signedUrl;
+    if (!src) return '';
+  }
+  return thumb(src).catch(() => src);
+}
+async function showMe() {
+  try { myPic = await loadAvatar(); } catch (e) {}
+  const img = Object.assign(document.createElement('img'), { alt: '', src: myPic || letter(playerName()) });
+  img.onerror = () => { img.onerror = null; img.src = letter(playerName()); };
+  q('.who').replaceChildren(img, playerName());
+  if (user && myPic.startsWith('data:')) {
+    await window.sb.from('july_block_games').update({ avatar: myPic }).eq('user_id', user.id);
+    await board();
+  }
+}
+const letter = name => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#8a4a68"/><text x="32" y="43" font-size="30" text-anchor="middle" fill="#fff" font-family="sans-serif">${([...name][0] || '?').toUpperCase().replace(/[<>&]/, '?')}</text></svg>`);
+const playerName = () => {
+  if (!user) return 'Khách';
+  const m = user.user_metadata || {};
+  return (profileName || m.username || m.full_name || m.name || 'Người chơi').slice(0, 40);
+};
+
+function save() {
+  clearTimeout(timer);
+  if (!window.sb || !user || !g?.score || (duel?.on && duel.level === 'easy')) return queue;
+  const row = { id: g.id, user_id: user.id, name: playerName(), avatar: myPic || null, score: g.score, lines: g.lines, max_combo: g.best,
+    seconds: Math.round((Date.now() - g.start) / 1000), finished: isOver(), updated_at: new Date().toISOString() };
+  return queue = queue.then(async () => {
+    let { error } = await window.sb.from('july_block_games').upsert(row);
+    if (error && /avatar/.test(error.message)) { // chưa chạy SQL mới: vẫn lưu điểm
+      const { avatar, ...rest } = row;
+      ({ error } = await window.sb.from('july_block_games').upsert(rest));
+    }
+    if (error) q('.state').textContent = 'Chưa lưu được điểm: ' + error.message;
+    else await board();
+  }).catch(() => { q('.state').textContent = 'Mất mạng, chưa lưu được điểm.'; });
+}
+
+async function board() {
+  if (!window.sb || !user) { q('.state').textContent = 'Đăng nhập ở Trang chính để lưu điểm và đua top.'; q('ol').replaceChildren(); return; }
+  const { data, error } = await window.sb.from('july_block_leaderboard').select('*').order('best', { ascending: false }).limit(10);
+  q('.state').textContent = error ? 'Không tải được bảng xếp hạng: ' + error.message : data.length ? '' : 'Chưa ai có điểm. Bạn mở hàng nhé!';
+  // Ảnh là đường dẫn trong kho user-assets thì đổi thành link xem được
+  const rows = await Promise.all((data || []).map(async x => {
+    let pic = (x.is_me && myPic) || x.avatar;
+    if (pic && !/^(https?:|data:)/i.test(pic))
+      pic = (await window.sb.storage.from('user-assets').createSignedUrl(pic, 3600)).data?.signedUrl;
+    return { ...x, pic };
+  }));
+  q('ol').replaceChildren(...rows.map((x, i) => {
+    const li = document.createElement('li');
+    if (x.is_me) li.className = 'me';
+    const img = Object.assign(document.createElement('img'), { alt: '', referrerPolicy: 'no-referrer' });
+    img.onerror = () => { img.onerror = null; img.src = letter(x.name); };
+    img.src = x.pic || letter(x.name);
+    li.append(Object.assign(document.createElement('b'), { textContent: i + 1 }), img,
+      Object.assign(document.createElement('span'), { textContent: x.name }),
+      Object.assign(document.createElement('b'), { textContent: x.best }));
+    return li;
+  }));
+}
+
+async function start() {
+  try { user = window.sb ? (await window.sb.auth.getSession()).data.session?.user || null : null; } catch (e) {}
+  if (user) {
+    try {
+      const { data } = await window.sb.from('user_profiles').select('display_name,avatar_url').eq('user_id', user.id).maybeSingle();
+      profileName = data?.display_name || '';
+      profileAvatar = data?.avatar_url || '';
+    } catch (e) {}
+  }
+  q('.who').textContent = playerName();
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(key())); } catch (e) {}
+  if (old?.board) { g = old; draw(); save(); } else newGame();
+  board();
+  showMe();
+}
+// Nếu trình duyệt chặn tự phát, lần chạm đầu tiên sẽ bật nhạc
+addEventListener('pointerdown', () => { if (ready && !duel?.on) yt.playVideo(); }, { once: true });
+let resume = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    resume = ready && yt.getPlayerState() === 1;
+    if (resume) yt.pauseVideo();
+    save();
+  } else if (resume) yt.playVideo();
+});
+// ---- Đố vui về Việt Nam: câu hỏi | đáp án đúng | 3 đáp án sai ----
+const QUIZ = `Thủ đô của Việt Nam là?|Hà Nội|Huế|Đà Nẵng|Cần Thơ
+Đỉnh núi cao nhất Việt Nam là?|Fansipan|Bạch Mã|Bà Đen|Langbiang
+Loài hoa nào thường được xem là quốc hoa của Việt Nam?|Hoa sen|Hoa mai|Hoa đào|Hoa cúc
+Bác Hồ đọc Tuyên ngôn Độc lập vào ngày nào?|2/9/1945|30/4/1975|19/8/1945|7/5/1954
+Tuyên ngôn Độc lập năm 1945 được đọc tại quảng trường nào?|Ba Đình|Lâm Viên|Đông Kinh Nghĩa Thục|Ngọ Môn
+Ai là tác giả Truyện Kiều?|Nguyễn Du|Nguyễn Trãi|Hồ Xuân Hương|Nguyễn Khuyến
+Chiến thắng Điện Biên Phủ diễn ra vào năm nào?|1954|1945|1968|1975
+Vịnh Hạ Long thuộc tỉnh nào?|Quảng Ninh|Thanh Hóa|Nghệ An|Khánh Hòa
+Ai đánh tan quân Nam Hán trên sông Bạch Đằng năm 938?|Ngô Quyền|Lê Hoàn|Đinh Bộ Lĩnh|Lý Thường Kiệt
+Vị vua nào dời đô từ Hoa Lư ra Thăng Long?|Lý Thái Tổ|Lê Thái Tổ|Trần Thái Tông|Đinh Tiên Hoàng
+Ai là tác giả bài Tiến quân ca?|Văn Cao|Trịnh Công Sơn|Phạm Tuyên|Đỗ Nhuận
+Nhạc cụ truyền thống nào chỉ có một dây?|Đàn bầu|Đàn tranh|Đàn nguyệt|Đàn tỳ bà
+Loại bánh Tết hình vuông gói bằng lá dong là?|Bánh chưng|Bánh tét|Bánh giầy|Bánh ít
+Công trình nào là biểu tượng của phố cổ Hội An?|Chùa Cầu|Chùa Một Cột|Tháp Rùa|Cầu Tràng Tiền
+Kinh đô của triều Nguyễn đặt ở đâu?|Huế|Hà Nội|Hoa Lư|Thanh Hóa
+Con vật nào được ví là “đầu cơ nghiệp” của nhà nông?|Con trâu|Con lợn|Con ngựa|Con gà
+Vua Quang Trung đại phá quân Thanh vào năm nào?|1789|1771|1802|1858
+Thành phố nào được gọi là “thành phố ngàn hoa”?|Đà Lạt|Sa Đéc|Hải Phòng|Vũng Tàu
+Đảo lớn nhất Việt Nam là?|Phú Quốc|Cát Bà|Côn Đảo|Lý Sơn
+Dòng sông nào chảy qua thành phố Huế?|Sông Hương|Sông Hàn|Sông Hồng|Sông Lam
+Trường được xem là đại học đầu tiên của Việt Nam?|Quốc Tử Giám|Quốc học Huế|Đại học Đông Dương|Trường Bưởi
+Đơn vị tiền tệ của Việt Nam là?|Đồng|Xu|Quan|Lượng`.split('\n').map(line => line.split('|'));
+
+// ---- Câu hỏi thêm: thế giới và đố mẹo ----
+const WORLD = `Nước có diện tích lớn nhất thế giới?|Nga|Canada|Trung Quốc|Hoa Kỳ
+Nước có diện tích nhỏ nhất thế giới?|Vatican|Monaco|San Marino|Liechtenstein
+Nước nào được gọi là xứ sở hoa anh đào?|Nhật Bản|Hàn Quốc|Trung Quốc|Hà Lan
+Nước nào được gọi là xứ sở kim chi?|Hàn Quốc|Nhật Bản|Mông Cổ|Thái Lan
+Đất nước nào được gọi là xứ sở chùa Vàng?|Thái Lan|Nhật Bản|Ấn Độ|Nepal
+Tháp Eiffel nằm ở nước nào?|Pháp|Ý|Anh|Đức
+Kim tự tháp Giza nằm ở nước nào?|Ai Cập|Mexico|Iraq|Maroc
+Đền Taj Mahal nằm ở nước nào?|Ấn Độ|Pakistan|Iran|Thổ Nhĩ Kỳ
+Đền Angkor Wat nằm ở nước nào?|Campuchia|Lào|Thái Lan|Myanmar
+Vạn Lý Trường Thành nằm ở nước nào?|Trung Quốc|Mông Cổ|Hàn Quốc|Nhật Bản
+Nước nào tặng Mỹ tượng Nữ thần Tự do?|Pháp|Anh|Tây Ban Nha|Ý
+Chuột túi là biểu tượng của nước nào?|Úc|New Zealand|Nam Phi|Brazil
+Nước nào có bản đồ hình chiếc ủng?|Ý|Hy Lạp|Chile|Bồ Đào Nha
+Đại dương lớn nhất thế giới?|Thái Bình Dương|Đại Tây Dương|Ấn Độ Dương|Bắc Băng Dương
+Châu lục lớn nhất thế giới?|Châu Á|Châu Phi|Châu Mỹ|Châu Âu
+Đỉnh núi cao nhất thế giới?|Everest|K2|Kilimanjaro|Phú Sĩ
+Hành tinh gần Mặt Trời nhất?|Sao Thủy|Sao Kim|Trái Đất|Sao Hỏa
+Hành tinh lớn nhất trong Hệ Mặt Trời?|Sao Mộc|Sao Thổ|Sao Hải Vương|Trái Đất
+Hành tinh nào được gọi là hành tinh đỏ?|Sao Hỏa|Sao Kim|Sao Mộc|Sao Thủy
+Công thức hóa học của nước là?|H₂O|CO₂|O₂|NaCl
+Động vật lớn nhất hành tinh?|Cá voi xanh|Voi châu Phi|Cá mập voi|Hươu cao cổ
+Động vật chạy nhanh nhất trên cạn?|Báo săn|Sư tử|Ngựa|Linh dương
+Người trưởng thành có khoảng bao nhiêu xương?|206|106|306|186
+Năm nhuận có bao nhiêu ngày?|366|365|364|360
+Số nguyên tố chẵn duy nhất là?|2|4|6|0
+Tổng ba góc của một tam giác phẳng là?|180°|90°|270°|360°
+Cái gì càng lấy đi càng to ra?|Cái hố|Cái bánh|Túi tiền|Quả bóng
+Con gì sáng đi bốn chân, trưa hai chân, tối ba chân?|Con người|Con khỉ|Con mèo|Con chim
+Tháng nào có ngày thứ 28?|Tất cả các tháng|Chỉ tháng 2|Chỉ tháng 1|Không tháng nào
+Cái gì của bạn nhưng người khác dùng nhiều hơn bạn?|Tên của bạn|Tiền của bạn|Điện thoại|Xe của bạn
+Cái gì có cổ mà không có đầu?|Cái áo|Cái bàn|Cái ghế|Con cá
+Cái gì sắp đến mà không bao giờ đến?|Ngày mai|Cơn mưa|Mùa hè|Sinh nhật
+Chạy đua vượt người thứ hai, bạn đứng thứ mấy?|Thứ hai|Thứ nhất|Thứ ba|Cuối cùng`.split('\n').map(line => line.split('|'));
+
+const EXTRA = [["Phở cuốn Ngũ Xã là đặc sản của tỉnh, thành nào?","Hà Nội","Hải Phòng","Huế","Bắc Ninh"],["Cơm hến là đặc sản của tỉnh, thành nào?","Huế","Đà Nẵng","Nghệ An","Quảng Trị"],["Thắng cố Bắc Hà là đặc sản của tỉnh, thành nào?","Lào Cai","Sơn La","Lạng Sơn","Cao Bằng"],["Vịt quay lá mắc mật là đặc sản của tỉnh, thành nào?","Lạng Sơn","Thanh Hóa","Ninh Bình","Hà Tĩnh"],["Hạt dẻ Trùng Khánh là đặc sản của tỉnh, thành nào?","Cao Bằng","Điện Biên","Sơn La","Phú Thọ"],["Miến dong Bình Lư là đặc sản của tỉnh, thành nào?","Lai Châu","Lạng Sơn","Quảng Ninh","Thanh Hóa"],["Gà đen Tủa Chùa là đặc sản của tỉnh, thành nào?","Điện Biên","Lai Châu","Lào Cai","Sơn La"],["Bê chao Mộc Châu là đặc sản của tỉnh, thành nào?","Sơn La","Điện Biên","Phú Thọ","Lâm Đồng"],["Chả mực giã tay là đặc sản của tỉnh, thành nào?","Quảng Ninh","Hải Phòng","Khánh Hòa","Cà Mau"],["Bánh gai Tứ Trụ là đặc sản của tỉnh, thành nào?","Thanh Hóa","Nghệ An","Ninh Bình","Hải Phòng"],["Tương Nam Đàn là đặc sản của tỉnh, thành nào?","Nghệ An","Hà Tĩnh","Hưng Yên","Bắc Ninh"],["Kẹo cu đơ là đặc sản của tỉnh, thành nào?","Hà Tĩnh","Nghệ An","Quảng Ngãi","Vĩnh Long"],["Cháo ấu tẩu là đặc sản của tỉnh, thành nào?","Tuyên Quang","Cao Bằng","Lai Châu","Thái Nguyên"],["Trà Tân Cương là đặc sản của tỉnh, thành nào?","Thái Nguyên","Lâm Đồng","Phú Thọ","Tuyên Quang"],["Thịt chua Thanh Sơn là đặc sản của tỉnh, thành nào?","Phú Thọ","Sơn La","Thanh Hóa","Lào Cai"],["Bánh phu thê Đình Bảng là đặc sản của tỉnh, thành nào?","Bắc Ninh","Hà Nội","Hưng Yên","Huế"],["Bánh cáy làng Nguyễn là đặc sản của tỉnh, thành nào?","Hưng Yên","Bắc Ninh","Ninh Bình","Hải Phòng"],["Bánh đa cua là đặc sản của tỉnh, thành nào?","Hải Phòng","Quảng Ninh","Hà Nội","Thanh Hóa"],["Cơm cháy thịt dê là đặc sản của tỉnh, thành nào?","Ninh Bình","Thanh Hóa","Phú Thọ","Hà Tĩnh"],["Khoai deo là đặc sản của tỉnh, thành nào?","Quảng Trị","Hà Tĩnh","Huế","Quảng Ngãi"],["Cao lầu là đặc sản của tỉnh, thành nào?","Đà Nẵng","Huế","Quảng Ngãi","Khánh Hòa"],["Món don là đặc sản của tỉnh, thành nào?","Quảng Ngãi","Đà Nẵng","Gia Lai","Đắk Lắk"],["Phở khô hai tô là đặc sản của tỉnh, thành nào?","Gia Lai","Đắk Lắk","Lâm Đồng","Quảng Ngãi"],["Nem nướng Ninh Hòa là đặc sản của tỉnh, thành nào?","Khánh Hòa","Đắk Lắk","Lâm Đồng","Gia Lai"],["Lẩu thả Phan Thiết là đặc sản của tỉnh, thành nào?","Lâm Đồng","Khánh Hòa","TP. Hồ Chí Minh","Cà Mau"],["Mắt cá ngừ đại dương Tuy Hòa là đặc sản của tỉnh, thành nào?","Đắk Lắk","Khánh Hòa","Gia Lai","Đà Nẵng"],["Bánh khọt Vũng Tàu là đặc sản của tỉnh, thành nào?","TP. Hồ Chí Minh","Đồng Nai","Cần Thơ","Lâm Đồng"],["Gỏi bưởi Tân Triều là đặc sản của tỉnh, thành nào?","Đồng Nai","Vĩnh Long","Tây Ninh","Đồng Tháp"],["Bánh tráng phơi sương Trảng Bàng là đặc sản của tỉnh, thành nào?","Tây Ninh","Đồng Nai","An Giang","Cần Thơ"],["Bánh pía Sóc Trăng là đặc sản của tỉnh, thành nào?","Cần Thơ","Cà Mau","Vĩnh Long","An Giang"],["Kẹo dừa Bến Tre là đặc sản của tỉnh, thành nào?","Vĩnh Long","Đồng Tháp","Cần Thơ","Tây Ninh"],["Nem Lai Vung là đặc sản của tỉnh, thành nào?","Đồng Tháp","An Giang","Vĩnh Long","Cần Thơ"],["Ba khía muối Rạch Gốc là đặc sản của tỉnh, thành nào?","Cà Mau","An Giang","Cần Thơ","Vĩnh Long"],["Mắm thái Châu Đốc là đặc sản của tỉnh, thành nào?","An Giang","Đồng Tháp","Cà Mau","Tây Ninh"],["Sushi là món nổi tiếng của nước nào?","Nhật Bản","Hàn Quốc","Trung Quốc","Thái Lan"],["Pizza có nguồn gốc từ nước nào?","Ý","Pháp","Mỹ","Hy Lạp"],["Tom yum là món canh của nước nào?","Thái Lan","Lào","Malaysia","Campuchia"],["Kimbap là món của nước nào?","Hàn Quốc","Nhật Bản","Trung Quốc","Mông Cổ"],["Paella là món cơm của nước nào?","Tây Ban Nha","Bồ Đào Nha","Ý","Mexico"],["Taco là món của nước nào?","Mexico","Brazil","Peru","Tây Ban Nha"],["Bánh sừng bò croissant gắn liền với nước nào?","Pháp","Đức","Anh","Nga"],["Cà ri masala đặc trưng cho ẩm thực nước nào?","Ấn Độ","Ai Cập","Nhật Bản","Nga"],["Vịt quay Bắc Kinh là món của nước nào?","Trung Quốc","Hàn Quốc","Nhật Bản","Singapore"],["Fish and chips là món tiêu biểu của nước nào?","Anh","Pháp","Ý","Hy Lạp"],["Amok cá là món truyền thống của nước nào?","Campuchia","Lào","Myanmar","Philippines"],["Nasi lemak là món ăn của nước nào?","Malaysia","Thái Lan","Ấn Độ","Lào"],["Adobo là món nổi tiếng của nước nào?","Philippines","Indonesia","Brunei","Myanmar"],["Rendang bắt nguồn từ nước nào?","Indonesia","Thái Lan","Ấn Độ","Campuchia"],["Borscht là món súp củ dền gắn với vùng nào?","Đông Âu","Bắc Phi","Nam Mỹ","Đông Á"],["Kebab döner nổi tiếng từ nước nào?","Thổ Nhĩ Kỳ","Hy Lạp","Ấn Độ","Maroc"],["Feijoada là món đậu hầm của nước nào?","Brazil","Argentina","Cuba","Chile"],["Ceviche là món cá sống ướp chanh tiêu biểu của nước nào?","Peru","Nhật Bản","Na Uy","Canada"],["Poutine là món khoai tây chiên của nước nào?","Canada","Bỉ","Úc","Anh"],["Fondue phô mai gắn liền với nước nào?","Thụy Sĩ","Thụy Điển","Áo","Hà Lan"],["Goulash là món hầm của nước nào?","Hungary","Ba Lan","Séc","Đức"],["Moussaka là món nổi tiếng của nước nào?","Hy Lạp","Ý","Pháp","Bồ Đào Nha"],["Laap là món gỏi thịt truyền thống của nước nào?","Lào","Malaysia","Nhật Bản","Nepal"],["Nguyên liệu chính của đậu hũ là gì?","Đậu nành","Đậu xanh","Đậu đỏ","Đậu phộng"],["Wasabi thường ăn kèm món nào?","Sashimi","Phở","Pizza","Taco"],["Kim chi phổ biến nhất được làm từ rau gì?","Cải thảo","Rau muống","Xà lách","Bông cải"],["Mì Ý spaghetti trong tiếng Ý gọi chung thuộc loại nào?","Pasta","Ramen","Udon","Soba"],["Ramen trứ danh của nước nào?","Nhật Bản","Việt Nam","Thái Lan","Ý"],["Bánh baguette dài là của nước nào?","Pháp","Ý","Đức","Tây Ban Nha"],["Dimsum gắn liền với ẩm thực vùng nào?","Quảng Đông","Tứ Xuyên","Hokkaido","Jeju"],["Món hamburger phổ biến rộng rãi nhất từ nước nào?","Mỹ","Nga","Ấn Độ","Ai Cập"],["Gelato là món tráng miệng của nước nào?","Ý","Pháp","Anh","Mỹ"],["Tteokbokki làm chủ yếu từ gì?","Bánh gạo","Khoai tây","Bột bắp","Mì trứng"],["Vừa bằng hạt đỗ, ăn giỗ cả làng là con gì?","Con ruồi","Con kiến","Con muỗi","Con ong"],["Da cóc mà bọc bột lọc, bột lọc bọc hòn than là quả gì?","Quả nhãn","Quả vải","Quả mít","Quả na"],["Quả gì ruột đỏ, vỏ xanh, hạt đen?","Dưa hấu","Đu đủ","Thanh long","Quả lựu"],["Ruột chấm vừng đen, ăn vào mà xem vừa mát vừa bổ là quả gì?","Thanh long","Dưa gang","Quả ổi","Quả kiwi"],["Con gì tám cẳng hai càng, bò ngang suốt ngày?","Con cua","Con nhện","Con tôm","Con bọ cạp"],["Con gì mào đỏ, gáy sáng ò ó o?","Gà trống","Gà mái","Vịt đực","Chim sâu"],["Con gì ăn no, bụng to mắt híp, nằm thở phì phò?","Con lợn","Con bò","Con mèo","Con chó"],["Cái gì đi thì nằm, đứng cũng nằm, nằm lại đứng?","Bàn chân","Cái giường","Cái bóng","Cây chổi"],["Cây gì càng cháy càng ngắn?","Cây nến","Cây tre","Cây đàn","Cây bút"],["Cái gì có răng mà không có miệng?","Cái lược","Con dao","Cái kéo","Cái thìa"],["Cái gì có chân mà không biết đi?","Cái bàn","Con rắn","Đám mây","Dòng sông"],["Con gì đập thì sống, không đập thì chết?","Con tim","Con muỗi","Con cá","Con sâu"],["Cái gì càng rửa càng bẩn?","Nước","Cái bát","Đôi tay","Cái khăn"],["Cái gì đánh cha, đánh mẹ, đánh anh, đánh chị?","Bàn chải đánh răng","Cái roi","Cái trống","Con lật đật"],["Cái gì trong trắng ngoài xanh, trồng đậu trồng hành rồi thả heo vào?","Bánh chưng","Quả dưa","Mảnh vườn","Quả bí"],["Có mắt mà không thấy đường là quả gì?","Quả dứa","Quả cam","Quả chuối","Quả xoài"],["Con gì mang được miếng gỗ lớn nhưng không mang được hòn sỏi?","Con sông","Con voi","Con kiến","Con trâu"],["Cái gì mà khi dùng thì ném đi, không dùng lại lấy về?","Mỏ neo","Cái cuốc","Cái nón","Cây gậy"],["Cái gì tay phải cầm được mà tay trái không cầm được?","Tay trái","Tay phải","Cái bút","Đôi đũa"],["Lịch nào dài nhất?","Lịch sử","Lịch bàn","Lịch tường","Lịch âm"],["Sở thú bị cháy, con gì chạy ra đầu tiên?","Con người","Con báo","Con ngựa","Con hươu"],["Một đàn chim đậu trên cành, bắn một con thì còn mấy con?","Không còn con nào","Còn đủ cả đàn","Chỉ mất một con","Còn một nửa"],["Cái gì mua về màu đen, dùng thì màu đỏ, vứt đi màu xám?","Cục than","Cục gạch","Quả ớt","Cây bút"],["Quả gì năm múi sáu khe?","Quả khế","Quả cam","Quả bưởi","Quả mít"],["Con gì đi đâu cũng cõng nhà theo?","Con ốc sên","Con kiến","Con ong","Con chuột"],["Cái gì luôn ở phía trước mà ta không nhìn thấy được?","Tương lai","Cái mũi","Con đường","Cái bóng"],["Ăn hạt bên ngoài, bỏ lõi bên trong là gì?","Bắp ngô","Quả xoài","Quả nhãn","Quả đào"],["Quả gì đầy gai, mùi thơm nồng nàn?","Sầu riêng","Chôm chôm","Quả dứa","Quả na"],["Cái gì đã đi qua thì không bao giờ trở lại?","Thời gian","Con thuyền","Cơn gió mùa","Chuyến xe"],["Cái gì có nhiều lá mà không phải là cây?","Quyển sách","Cái bàn","Cái nồi","Chiếc xe"],["Cái gì có lưỡi mà không biết nói?","Con dao","Con vẹt","Em bé","Cái loa"],["Cái gì muốn dùng thì phải đập vỡ?","Quả trứng","Cái gương","Cái ly","Viên ngói"],["Hummus được làm chủ yếu từ nguyên liệu nào?","Đậu gà","Khoai tây","Bí đỏ","Gạo nếp"]];
+const CAPITALS = 'Nhật Bản:Tokyo;Hàn Quốc:Seoul;Trung Quốc:Bắc Kinh;Thái Lan:Bangkok;Lào:Viêng Chăn;Campuchia:Phnom Penh;Malaysia:Kuala Lumpur;Philippines:Manila;Myanmar:Naypyidaw;Brunei:Bandar Seri Begawan;Ấn Độ:New Delhi;Pakistan:Islamabad;Bangladesh:Dhaka;Nepal:Kathmandu;Mông Cổ:Ulaanbaatar;Iran:Tehran;Iraq:Baghdad;Ả Rập Xê Út:Riyadh;UAE:Abu Dhabi;Qatar:Doha;Thổ Nhĩ Kỳ:Ankara;Nga:Moskva;Pháp:Paris;Anh:London;Đức:Berlin;Ý:Rome;Tây Ban Nha:Madrid;Bồ Đào Nha:Lisbon;Hà Lan:Amsterdam;Bỉ:Brussels;Thụy Sĩ:Bern;Áo:Vienna;Ba Lan:Warsaw;Séc:Praha;Hungary:Budapest;Hy Lạp:Athens;Thụy Điển:Stockholm;Na Uy:Oslo;Phần Lan:Helsinki;Đan Mạch:Copenhagen;Ireland:Dublin;Ukraina:Kyiv;Romania:Bucharest;Hoa Kỳ:Washington, D.C.;Canada:Ottawa;Mexico:Mexico City;Cuba:La Habana;Brazil:Brasília;Argentina:Buenos Aires;Chile:Santiago;Peru:Lima;Colombia:Bogotá;Venezuela:Caracas;Ai Cập:Cairo;Kenya:Nairobi;Ethiopia:Addis Ababa;Maroc:Rabat;Úc:Canberra;New Zealand:Wellington'
+  .split(';').map(x => x.split(':'));
+
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function makeMath() {
+  const a = R(3, 12), b = R(3, 12), c = R(11, 99), d = R(11, 99), p = [10, 20, 25, 50][R(0, 3)], n = R(2, 20) * 20;
+  const kinds = [[`${c} + ${d}`, c + d], [`${c + d} - ${c}`, d], [`${a} × ${b}`, a * b], [`${a * b} : ${a}`, b],
+    [`${c} + ${a} × ${b}`, c + a * b], [`${p}% của ${n}`, n * p / 100], [`${a}² + ${b}`, a * a + b]];
+  const [sum, value] = kinds[R(0, kinds.length - 1)];
+  const wrong = new Set();
+  while (wrong.size < 3) { const w = value + [-10, -2, -1, 1, 2, 10][R(0, 5)]; if (w >= 0) wrong.add(w); }
+  return [`${sum} = ?`, ...[value, ...wrong].map(String)];
+}
+const uniqueMath = count => {
+  const made = new Map(); // không lặp phép tính trong một lượt
+  while (made.size < count) { const m = makeMath(); made.set(m[0], m); }
+  return [...made.values()];
+};
+const allQuestions = () => [
+  ...QUIZ, ...WORLD, ...EXTRA,
+  ...CAPITALS.map(([country, city]) => [`Thủ đô của ${country} là?`, city,
+    ...mix(CAPITALS.map(x => x[1]).filter(x => x !== city)).slice(0, 3)]),
+  ...uniqueMath(45)
+];
+
+const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const nextWait = () => 120; // đúng 2 phút chơi là có câu hỏi
+let deck = [], wait = nextWait();
+setInterval(() => { // chỉ đếm khi đang thật sự chơi
+  if (document.hidden || !g || duel?.on || isOver() || document.querySelector('.jb-quiz,.jb-curtain,.jb-drag,.jb-make[open]')) return;
+  if (--wait <= 0) ask();
+}, 1000);
+
+function ask() {
+  if (!deck.length) deck = mix(allQuestions());
+  const [text, right, ...wrong] = deck.pop();
+  const box = dlg.appendChild(document.createElement('div'));
+  box.className = 'jb-quiz';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Câu hỏi đố vui');
+  box.innerHTML = '<div><h2>Đố vui</h2><div>Đúng trong 10 giây: +120, đúng sau đó: +100, sai hoặc hết giờ: -50</div><div class="jb-clock" role="timer"></div><p></p><div class="opts"></div><b role="status"></b></div>';
+  box.querySelector('p').textContent = text;
+  const buttons = mix([right, ...wrong]).map((answer, i) => {
+    const b = Object.assign(document.createElement('button'), { textContent: `${'ABCD'[i]}. ${answer}` });
+    b.onclick = () => finish(b);
+    return b;
+  });
+  box.querySelector('.opts').append(...buttons);
+
+  const began = Date.now(), clock = box.querySelector('.jb-clock');
+  let done = false, shown = 30;
+  const paint = left => {
+    clock.textContent = Math.ceil(left);
+    clock.style.background = `radial-gradient(closest-side,#0b1240 78%,transparent 80%),conic-gradient(${left > 5 ? '#ffd35c' : '#f87171'} ${left * 12}deg,#ffffff2e 0)`;
+  };
+  paint(30);
+  const tick = setInterval(() => {
+    if (!box.isConnected) return clearInterval(tick);
+    const left = Math.max(0, 30 - (Date.now() - began) / 1000), n = Math.ceil(left);
+    paint(left);
+    if (n !== shown) { shown = n; if (n && n <= 5) tone(880, 0, .08); }
+    if (!left) finish(null);
+  }, 200);
+
+  function finish(b) { // b = null nghĩa là hết giờ
+    if (done) return;
+    done = true;
+    clearInterval(tick);
+    const time = Date.now() - began;
+    buttons.forEach(x => x.disabled = true);
+    if (b) { b.classList.add('pick'); tone(440, 0, .3); }
+    setTimeout(() => {
+      if (!box.isConnected) return;
+      const good = time < 30000 && b?.textContent.slice(3) === right;
+      const points = good ? (time <= 10000 ? 120 : 100) : -50;
+      buttons.find(x => x.textContent.slice(3) === right).classList.add('ok');
+      g.score = Math.max(0, g.score + points); // điểm không xuống dưới 0
+      q('.score').textContent = g.score;
+      milestone();
+      try { localStorage.setItem(key(), JSON.stringify(g)); } catch (e) {}
+      clearTimeout(timer);
+      timer = setTimeout(save, 500);
+      if (good) { setTheme(theme + 1); sfx.clear(4); }
+      else { b?.classList.add('no'); sfx.over(); }
+      box.querySelector('b').textContent = good ? `Chính xác! +${points} điểm`
+        : `${b ? 'Chưa đúng' : 'Hết giờ'}, -50 điểm. Đáp án là ${right}.`;
+      setTimeout(async () => {
+        await box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).finished;
+        box.remove();
+        wait = nextWait();
+      }, 2200);
+    }, b ? 1100 : 0);
+  }
+  tone(262, 0, .25); tone(392, .18, .35);
+  if (calm.matches) return;
+  const move = (el, from, delay) => el.animate([{ opacity: 0, translate: from }, { opacity: 1, translate: '0 0' }],
+    { duration: 650, delay, easing: smooth, fill: 'backwards' });
+  box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+  move(box.querySelector('h2'), '0 -30px', 150);
+  move(box.querySelector('p'), '0 -50px', 300);
+  buttons.forEach((b, i) => move(b, i % 2 ? '80px 0' : '-80px 0', 650 + i * 160));
+}
+
+// ---- Thách đấu 2 người ----
+const list = q('.invites'), note = q('.msg'), inviteBtn = q('[data-a=invite]'), foe = q('.foe');
+const foeCells = Array.from({ length: 64 }, () => foe.appendChild(document.createElement('i')));
+let veil = null, polling = false, ticks = 0;
+async function call(action, info = {}, id = duel?.id) {
+  const { data, error } = await window.sb.rpc('jb_duel2', { action, duel: id || null, info });
+  if (error) throw error;
+  return data;
+}
+const who = () => ({ name: playerName(), avatar: myPic || null });
+const explain = e => /jb_duel/.test(e.message) ? 'Chưa chạy file july-block-duel2.sql trong Supabase.' : e.message;
+const face = (img, name, src) => {
+  img.onerror = () => { img.onerror = null; img.src = letter(name); };
+  const url = src || letter(name);
+  if (img.getAttribute('src') !== url) img.src = url;
+};
+
+async function poll() {
+  if (polling || duel?.over || !user || !window.sb || !g) return;
+  polling = true;
+  try {
+    if (duel) {
+      const state = await call('sync', duel.on ? { score: g.score, board: g.board, dead: isOver() } : {});
+      if (duel && state?.id === duel.id) render(state);
+    } else if (ticks++ % 3 === 0) {
+      const items = await call('list');
+      if (!duel) showInvites(items);
+    }
+  } catch (e) { note.textContent = explain(e); }
+  polling = false;
+}
+function push() { if (duel?.on) poll(); }
+setInterval(poll, 1000);
+
+function showInvites(items) {
+  note.textContent = '';
+  const sign = items.map(x => x.id).join();
+  if (list.dataset.sign === sign) return; // không vẽ lại khi danh sách không đổi, tránh bấm hụt
+  list.dataset.sign = sign;
+  if (!items.length) return list.replaceChildren('Chưa có ai mời. Bấm nút trên để tạo phòng.');
+  list.replaceChildren(...items.map(x => {
+    const row = Object.assign(document.createElement('div'), { className: 'invite' });
+    const img = Object.assign(document.createElement('img'), { alt: '' });
+    face(img, x.name, x.avatar);
+    const join = Object.assign(document.createElement('button'), { textContent: 'Tham gia' });
+    join.dataset.a = 'join';
+    join.dataset.id = x.id;
+    const text = Object.assign(document.createElement('span'), { textContent: x.name });
+    text.append(Object.assign(document.createElement('small'), { textContent: `${x.minutes} phút, độ khó ${LEVEL[x.level]}` }));
+    if (x.note) text.append(Object.assign(document.createElement('small'), { textContent: `Ghi chú: ${x.note}` }));
+    row.append(img, text, join);
+    return row;
+  }));
+}
+
+function showVeil(title, detail, done) {
+  veil ||= dlg.appendChild(Object.assign(document.createElement('div'), { className: 'jb-vs' }));
+  veil.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }),
+    Object.assign(document.createElement('span'), { textContent: detail }));
+  if (done) {
+    const back = Object.assign(document.createElement('button'), { textContent: 'Về chơi thường' });
+    back.dataset.a = 'back';
+    veil.append(back);
+  }
+}
+
+function startDuel() {
+  save(); // lưu ván đang chơi dở
+  duel.on = true;
+  dlg.classList.add('duel');
+  q('.jb-quiz')?.remove();
+  if (ready) yt.pauseVideo();
+  newGame();
+}
+
+function render(st) {
+  if (!st.on) return;
+  duel.level = st.level;
+  if (!duel.on) startDuel();
+  duel.wait = st.wait;
+  duel.over = !!st.result;
+  const them = st.them || {}, me = st.me || {}, left = Math.ceil(st.left);
+  q('.clock').textContent = `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`;
+  q('.theirs').textContent = them.score || 0;
+  q('.foename').textContent = them.name || 'Đối thủ';
+  face(q('.foepic'), them.name || '?', them.avatar);
+  foeCells.forEach((el, i) => { const v = them.board?.[i]; el.style.background = v == null ? '' : COLORS[v]; });
+  if (st.result) {
+    const why = me.dead ? 'Bạn hết chỗ đặt trước. ' : them.dead ? 'Đối thủ hết chỗ đặt trước. ' : '';
+    showVeil({ win: 'Bạn thắng!', lose: 'Bạn thua', draw: 'Hoà' }[st.result], `${why}Điểm: ${me.score || 0} - ${them.score || 0}`, true);
+    st.result === 'lose' ? sfx.over() : sfx.clear(4);
+  } else if (st.wait > 0) showVeil(Math.ceil(st.wait), `${st.minutes} phút, độ khó ${LEVEL[st.level]}${st.note ? '. ' + st.note : ''}`);
+  else { veil?.remove(); veil = null; }
+}
+
+function resetLobby() {
+  duel = null;
+  inviteBtn.textContent = 'Tạo lời mời thách đấu';
+  note.textContent = '';
+  list.replaceChildren();
+  delete list.dataset.sign;
+}
+function endDuel() {
+  save();
+  resetLobby();
+  veil?.remove(); veil = null;
+  dlg.classList.remove('duel');
+  endNoir();
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(key())); } catch (e) {}
+  if (old?.board) { g = old; setTheme(0); draw(); } else newGame();
+  board();
+  if (ready) yt.playVideo();
+}
+
+async function duelClick(a, el) {
+  if (a === 'back') return endDuel();
+  if (!['invite', 'send', 'cancel', 'join', 'give'].includes(a)) return;
+  if (a === 'cancel') return make.close();
+  if (!user) { note.textContent = 'Đăng nhập ở Trang chính để thách đấu.'; return; }
+  try {
+    if (a === 'invite' && duel) { await call('leave'); resetLobby(); }
+    else if (a === 'invite') make.showModal();
+    else if (a === 'send') {
+      const f = new FormData(make.querySelector('form'));
+      const st = await call('create', { ...who(), level: f.get('level'), minutes: +f.get('minutes'), note: f.get('note').trim() });
+      make.close();
+      duel = { id: st.id };
+      inviteBtn.textContent = 'Huỷ lời mời';
+      note.textContent = 'Đang chờ người khác bấm Tham gia…';
+      list.replaceChildren();
+      delete list.dataset.sign;
+    } else if (a === 'join') {
+      const id = el.dataset.id;
+      if (duel) { await call('leave'); resetLobby(); }
+      const st = await call('join', who(), id);
+      duel = { id: st.id };
+      render(st);
+    } else if (duel) render(await call('leave'));
+  } catch (e) { make.close(); note.textContent = explain(e); }
+}
+
+dlg.onclick = async e => {
+  const a = e.target.dataset.a;
+  duelClick(a, e.target);
+  if (a === 'close') {
+    if (duel) await Promise.race([call('leave'), new Promise(r => setTimeout(r, 2000))]).catch(() => {}); // thoát giữa trận là thua
+    await Promise.race([save(), new Promise(r => setTimeout(r, 2000))]);
+    if (!calm.matches) await curtain().animate([circle(0), circle(150)], { duration: 550, easing: smooth, fill: 'forwards' }).finished;
+    location.href = 'dashboard.html';
+  }
+  if (a === 'new') { save(); newGame(); }
+  if (a === 'next') music();
+  if (a === 'mute') { muted = !muted; if (ready) muted ? yt.mute() : yt.unMute(); e.target.textContent = muted ? 'Bật nhạc' : 'Tắt nhạc'; }
+};
+// Bấm nút Back quay lại thì bỏ tấm che của lần thoát trước
+addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('.jb-curtain').forEach(d => d.remove()); });
+intro();
+start();
+})();
+</script>
+</body>
+</html>
