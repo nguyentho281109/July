@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "com.minhhieu.july",
-    "productName": "July 2.0",
+    "productName": "July-2.0",
     "files": ["electron/**", "www/**"],
     "win": { "target": ["nsis", "portable"] },
     "nsis": { "artifactName": "July-CAIDAT.exe" },
