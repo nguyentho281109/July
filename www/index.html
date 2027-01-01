@@ -2046,7 +2046,7 @@ html.gate-open,html.gate-open body{overflow:hidden}
   <div class="discord-profile-card" role="dialog" aria-modal="true" aria-labelledby="discordProfileName">
     <button class="discord-profile-close" type="button" id="closeProfileBtn" aria-label="Đóng hồ sơ">&times;</button>
     <div class="discord-avatar-wrap">
-      <img class="discord-avatar-img" id="discordAvatarImg" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Avatar người dùng">
+      <img class="discord-avatar-img" id="discordAvatarImg" src="meooo.webp" alt="Avatar người dùng">
     </div>
 
     <div class="avatar-upload-actions" id="julyAvatarActions" hidden>
@@ -2584,7 +2584,7 @@ const resetAvatarBtn = document.getElementById('resetAvatarBtn');
 const USERS_KEY = 'mh_demo_users_v1';
 const SESSION_KEY = 'mh_demo_session_v1';
 const DISCORD_PROFILE_KEY = 'mh_discord_profile_v1';
-const DEFAULT_AVATAR = 'https://cdn.discordapp.com/embed/avatars/0.png';
+const DEFAULT_AVATAR = 'meooo.webp';
 
 let supaUser = null;
 let supaProfile = null;
@@ -2638,9 +2638,7 @@ function getDiscordProfile(){
 }
 
 function getDefaultJulyAvatar(username){
-  const letter = (username || 'J').charAt(0).toUpperCase();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="100%" height="100%" fill="#181a20"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f4f3ef" font-family="sans-serif" font-size="112" font-weight="700">${letter}</text></svg>`;
-  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  return 'meooo.webp';
 }
 
 function buildDiscordAvatarUrl(userId, avatarHash){
