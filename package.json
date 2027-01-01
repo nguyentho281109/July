@@ -1,7 +1,7 @@
 {
-  "name": "july",
+  "name": "July 2.0",
   "version": "1.0.0",
-  "description": "Minh Hieu & July",
+  "description": "July by Đặng Thơ",
   "author": "Minh Hieu",
   "main": "electron/main.js",
   "scripts": {
@@ -19,10 +19,10 @@
   },
   "build": {
     "appId": "com.minhhieu.july",
-    "productName": "July",
+    "productName": "July 2.0",
     "files": ["electron/**", "www/**"],
     "win": { "target": ["nsis", "portable"] },
-    "nsis": { "artifactName": "July-CaiDat.exe" },
-    "portable": { "artifactName": "July-ChayNgay.exe" }
+    "nsis": { "artifactName": "July-laucher.exe" },
+    "portable": { "artifactName": "July-chayngay.exe" }
   }
 }
