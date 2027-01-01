@@ -1,0 +1,57 @@
+/* Chỉ áp dụng cho điện thoại (màn hẹp + cảm ứng). PC giữ nguyên. */
+@media (max-width:700px) and (pointer:coarse){
+html{-webkit-text-size-adjust:100%}
+
+/* Thanh trên: July, July Block, trang chính, tài khoản, cài đặt.
+   Bỏ transform/translate để menu bên trong ghim được xuống đáy màn hình */
+aside,aside.scrolled{position:fixed;inset:0 0 auto 0;width:auto;max-width:none;translate:none;scale:none;transform:none;animation:none;border-radius:0;border-width:0 0 1px;box-shadow:none;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}
+aside>b{display:block;margin-right:auto;font-size:20px}
+.jb-open{font-size:12px;padding:8px 12px}
+.back,#acb,#dots{min-width:40px;min-height:40px;justify-content:center}
+
+/* Thanh điều hướng dưới, chạm bằng ngón cái */
+aside nav{position:fixed;left:0;right:0;bottom:0;z-index:8;gap:0;overflow:visible;background:#0a0a0c;border-top:1px solid #23262d;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav a{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:3px;padding:6px 0;min-height:50px}
+nav a span,nav a:not([aria-current]) span{display:block;font-size:0}
+nav a span::after{font-size:10px}
+nav a[href="#home"] span::after{content:"Chính"}
+nav a[href="#profile"] span::after{content:"Hồ sơ"}
+nav a[href="#community"] span::after{content:"Chung"}
+nav a[href="#assets"] span::after{content:"Ảnh"}
+nav a[href="#voice"] span::after{content:"Voice"}
+nav a[href="#reply"] span::after{content:"Trả lời"}
+nav a[href="#shortcuts"] span::after{content:"Lệnh"}
+#pill{top:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));border-radius:14px}
+
+/* Nội dung một cột, gọn */
+main{padding:calc(72px + env(safe-area-inset-top,0px)) 12px calc(150px + env(safe-area-inset-bottom,0px))}
+h1{font-size:22px;margin-bottom:14px}
+.box,.card{padding:12px;backdrop-filter:none}
+.box:hover{translate:none;box-shadow:none}
+section>*{animation:none}
+.two,.cols{grid-template-columns:minmax(0,1fr);gap:12px}
+.grid,#presets{grid-template-columns:minmax(0,1fr)}
+#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#gallery button{width:calc(50% - 4px);justify-content:center;padding:7px 2px;font-size:12px}
+#gallery button:last-child{width:calc(100% - 4px)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.info>*{min-width:0;overflow-wrap:anywhere}
+.hd{gap:10px}.hd>div[style]{display:none}
+.q{gap:8px}.q>div{min-width:0}.q>a{padding:8px 6px;font-size:20px}
+
+/* Nút và ô nhập đủ lớn; chữ 16px để iPhone không tự phóng to */
+input:not([type=checkbox]),select,textarea{font-size:16px;min-height:44px}
+button{min-height:40px}
+button.pri{justify-content:center}
+#addCmd,#share,#addKf{width:100%;justify-content:center}
+
+/* Thanh "chưa lưu" nằm trên menu dưới */
+#bar{left:10px;right:10px;translate:none;justify-content:space-between;gap:8px;padding:6px 6px 6px 14px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+
+/* Hộp thoại toàn màn hình */
+dialog,dialog.set{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
+.edh,.edf{padding:10px 12px}
+.edb{padding:0 12px}
+.tabs{scrollbar-width:none}.tabs .hint{display:none}.tabs button{flex:none}
+.menu>div{max-height:45dvh}
+}
