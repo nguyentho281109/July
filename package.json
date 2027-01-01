@@ -22,7 +22,7 @@
     "productName": "July 2.0",
     "files": ["electron/**", "www/**"],
     "win": { "target": ["nsis", "portable"] },
-    "nsis": { "artifactName": "July-laucher.exe" },
+    "nsis": { "artifactName": "July-CAIDAT.exe" },
     "portable": { "artifactName": "July-chayngay.exe" }
   }
 }
