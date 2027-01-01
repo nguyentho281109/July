@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#09090b">
 <title>Minh Hiếu & July</title>
+<link rel="icon" type="image/png" href="july.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script>{const r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('july_ref',r.slice(0,8))}</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&display=swap');
 :root{
@@ -274,17 +276,8 @@ button{font:inherit}
   white-space:nowrap;
   transition:background-color 0.4s var(--ease-smooth), border-color 0.4s var(--ease-smooth), transform 0.45s var(--ease-smooth);
 }
-.top-nav .nav-item span{
-  display:inline-block;
-  background: linear-gradient(90deg, #989ca4 0%, #989ca4 38%, #ffffff 50%, #989ca4 62%, #989ca4 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  animation: leftToRightSweep 5.5s linear infinite;
-}
+.top-nav .nav-item span{display:inline-block;color:#b6bac2}
+.top-nav .nav-item.active span,.top-nav .nav-item:hover span{color:#fff}
 .top-nav .nav-item:hover{
   background:rgba(255,255,255,.06);
   border-color:rgba(255,255,255,.09);
@@ -310,15 +303,7 @@ button{font:inherit}
   box-shadow:0 0 12px rgba(244,243,239,.16);
   transition:background-color 0.4s var(--ease-smooth), transform 0.45s var(--ease-smooth), box-shadow 0.45s var(--ease-smooth);
 }
-.top-nav .nav-cta span{
-  background: linear-gradient(90deg, #444444 0%, #444444 35%, #000000 50%, #444444 65%, #444444 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  animation: leftToRightSweep 3.5s linear infinite;
-}
+.top-nav .nav-cta span{color:#111214}
 .top-nav .nav-cta:hover{background:#e2dfd7;transform:scale(1.03);box-shadow:0 4px 18px rgba(244,243,239,.24)}
 .top-nav .nav-cta:active{transform:scale(0.96)}
 
@@ -1744,11 +1729,60 @@ html.gate-open,html.gate-open body{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){#gate,#gate .g-spin{transition:none;animation-duration:2s}}
 </style>
+<style>
+#gate .g-stack{display:grid;align-items:center;width:100%;max-width:380px}
+#gate .g-stack>*{grid-area:1/1;min-width:0}
+#gate .g-form{transition:transform 1.3s cubic-bezier(.7,0,.2,1),opacity .9s}
+#gate.pass .g-form{transform:translateY(-100vh);opacity:0;pointer-events:none}
+#gLogin{display:grid;gap:8px;width:100%;box-sizing:border-box;padding:20px 24px;border:1px solid #fff;border-radius:28px;background:#000;box-shadow:0 0 8px #fff,0 0 30px #fff6;transform-origin:left center;animation:jg-bloom 1.6s cubic-bezier(.22,1.2,.36,1) .2s backwards}
+#gLogin>*{animation:jg-up 1s cubic-bezier(.2,1,.3,1) both}
+#gLogin>:nth-child(1){animation-delay:0.58s}
+#gLogin>:nth-child(2){animation-delay:0.76s}
+#gLogin>:nth-child(3){animation-delay:0.94s}
+#gLogin>:nth-child(4){animation-delay:1.12s}
+#gLogin>:nth-child(5){animation-delay:1.30s}
+#gLogin>:nth-child(6){animation-delay:1.48s}
+#gLogin>:nth-child(7){animation-delay:1.66s}
+#gLogin>:nth-child(8){animation-delay:1.84s}
+#gLogin>:nth-child(9){animation-delay:2.02s}
+#gLogin>:nth-child(10){animation-delay:2.20s}
+#gLogin>svg{width:96px;height:54px;overflow:visible;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #fff8)}
+#gLogin>svg path{stroke-width:1.4;stroke-dasharray:46 8;transform-box:fill-box;transform-origin:center;animation:jg-wave 1.4s ease-in-out infinite alternate,jg-flow 2s linear infinite}
+#gLogin>svg path:nth-child(1){animation-delay:-0.00s}
+#gLogin>svg path:nth-child(2){animation-delay:-0.28s}
+#gLogin>svg path:nth-child(3){animation-delay:-0.56s}
+#gLogin>svg path:nth-child(4){animation-delay:-0.84s}
+#gLogin>svg path:nth-child(5){animation-delay:-1.12s}
+#gLogin[hidden]{display:none}
+#gLogin h2{margin:0 0 6px;font:700 clamp(28px,2.6vw,36px)/1.15 var(--font-display);letter-spacing:-.03em}
+#gLogin input{margin:0;font-size:15px;letter-spacing:0}
+#gLogin button{height:50px;border-radius:12px;border:1px solid #2c2c30;background:#151518;color:#fff;font:600 14px var(--font-body);cursor:pointer}
+#gLogin [type=submit]{height:54px;border:0;background:#fff;color:#0b0b0d;font-size:15px}
+#gLogin [data-a=register]{height:auto;padding:8px 0;border:0;background:none;color:#a4a4ab}
+#gLogin [data-a=discord]{display:flex;align-items:center;justify-content:center;gap:10px}
+#gLogin p{margin:0;min-height:1.7em;font-size:13px;line-height:1.7;color:#a4a4ab}
+@keyframes jg-bloom{from{opacity:.4;transform:translateX(-70px) scale(.92);clip-path:inset(43% 78% 43% 0 round 48px)}to{opacity:1;transform:none;clip-path:inset(0 round 28px)}}
+@keyframes jg-up{from{opacity:0;transform:translateY(22px)}}
+@keyframes jg-wave{from{transform:translateY(-5px) scaleY(.65)}to{transform:translateY(5px) scaleY(1.2)}}
+@keyframes jg-flow{to{stroke-dashoffset:-108}}
+#jIntro{position:fixed;inset:0;z-index:2147483647;background:#000;display:grid;place-items:center;animation:ji-fade .4s both}
+#jIntro.out{opacity:0;transition:opacity .6s}
+#jIntro svg{width:min(560px,86vw);overflow:visible}
+#jIntro text{font:800 170px var(--font-body,sans-serif);text-anchor:middle;stroke:#fff;stroke-width:2;fill:#fff;fill-opacity:0;stroke-dasharray:900;stroke-dashoffset:900;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #fff);animation:ji-draw 2.4s .4s cubic-bezier(.6,0,.3,1) forwards,ji-fill 1s 2.6s forwards,ji-glow 1.4s 3.4s ease-in-out}
+#jIntro i{position:absolute;left:0;right:0;top:66%;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);box-shadow:0 0 18px 3px #fff8;animation:ji-beam 2.2s 2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ji-fade{from{opacity:0}}
+@keyframes ji-draw{to{stroke-dashoffset:0}}
+@keyframes ji-fill{to{fill-opacity:1}}
+@keyframes ji-glow{50%{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 44px #fff)}}
+@keyframes ji-beam{from{transform:scaleX(0);opacity:0}40%{opacity:1}to{transform:scaleX(1);opacity:.25}}
+@media(prefers-reduced-motion:reduce){#gLogin,#gLogin>*,#gLogin>svg path,#jIntro i{animation:none}#jIntro text{animation:none;fill-opacity:1;stroke-dashoffset:0}}
+</style>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <div class="g-logo">july</div>
   <div class="g-lang"><button type="button" data-l="vi" aria-pressed="true">VI</button><button type="button" data-l="en" aria-pressed="false">EN</button></div>
   <div class="g-wrap">
     <div class="g-big" aria-hidden="true">july</div>
+    <div class="g-stack">
     <form class="g-form" novalidate>
       <h1 id="gTitle">Xác minh người máy</h1>
       <div class="g-row">
@@ -1759,12 +1793,33 @@ html.gate-open,html.gate-open body{overflow:hidden}
       <button type="submit" class="g-go"><span>Vào trang</span><i class="g-spin"></i></button>
       <p class="g-msg" role="status">Không phân biệt chữ hoa, chữ thường.</p>
     </form>
+  <form id="gLogin" hidden>
+    <svg viewBox="0 0 62 34" fill="none" stroke="#fff" aria-hidden="true"><path d="M2 30C14 0 24 6 30 20S40 20 46 4"/><path d="M5 30C17 0 27 6 33 20S43 20 49 4"/><path d="M8 30C20 0 30 6 36 20S46 20 52 4"/><path d="M11 30C23 0 33 6 39 20S49 20 55 4"/><path d="M14 30C26 0 36 6 42 20S52 20 58 4"/></svg>
+    <h2>Đăng nhập July</h2>
+    <button type="button" data-a="continue" hidden></button>
+    <input name="user" autocomplete="username" placeholder="Tên đăng nhập hoặc email" aria-label="Tên đăng nhập hoặc email" required>
+    <input name="email" type="email" autocomplete="email" placeholder="Email (không bắt buộc)" aria-label="Email" hidden>
+    <input name="pass" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
+    <button type="submit">Đăng nhập</button>
+    <button type="button" data-a="discord"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.86-.61 1.25a18.3 18.3 0 0 0-5.49 0c-.16-.39-.4-.87-.62-1.25a.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.02.08.08 0 0 0 .09-.03c.46-.63.87-1.29 1.22-1.99a.08.08 0 0 0-.04-.1 13 13 0 0 1-1.87-.9.08.08 0 0 1-.01-.12l.37-.3a.07.07 0 0 1 .08-.01c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08.01l.37.3a.08.08 0 0 1-.01.12c-.6.35-1.22.65-1.87.9a.08.08 0 0 0-.04.1c.36.7.77 1.36 1.22 1.99a.08.08 0 0 0 .09.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/></svg><span>Đăng nhập bằng Discord</span></button>
+    <button type="button" data-a="register">Chưa có tài khoản? Đăng ký</button>
+    <p role="status"></p>
+  </form>
+    </div>
   </div>
   <div class="g-copy">© 2026 July</div>
 </div>
 <script>
 (() => {
   const gate = document.getElementById('gate');
+  function playIntro(done) {
+    const el = document.createElement('div');
+    el.id = 'jIntro';
+    el.innerHTML = '<svg viewBox="0 0 500 260" role="img" aria-label="july"><text x="250" y="170">july</text></svg><i></i>';
+    document.body.appendChild(el);
+    setTimeout(() => { done?.(); el.classList.add('out'); setTimeout(() => el.remove(), 600); }, 5000);
+  }
+  if (sessionStorage.getItem('jIntro') && (/access_token=/.test(location.hash) || /[?&]code=/.test(location.search))) { sessionStorage.removeItem('jIntro'); playIntro(); }
   if (location.hash === '#back' || location.hash === '#account' || /access_token=/.test(location.hash) || /[?&]code=/.test(location.search)) { gate.remove(); return; }
 
   const root = document.documentElement;
@@ -1815,6 +1870,21 @@ html.gate-open,html.gate-open body{overflow:hidden}
     newBtn.title = t.new; newBtn.setAttribute('aria-label', t.new);
     msg.textContent = failed ? t.bad : t.hint;
     msg.classList.toggle('err', failed);
+    const f = gate.querySelector('#gLogin'), q = x => f.querySelector(x), reg = f.dataset.reg === '1', vi = lang === 'vi';
+    const L = reg
+      ? (vi ? ['Tạo tài khoản July', 'Tên tài khoản', 'Mật khẩu (ít nhất 6 ký tự)', 'Tạo tài khoản', 'Đăng nhập bằng Discord', 'Đã có tài khoản? Đăng nhập']
+            : ['Create July account', 'Username', 'Password (6+ characters)', 'Create account', 'Sign in with Discord', 'Have an account? Sign in'])
+      : (vi ? ['Đăng nhập July', 'Tên đăng nhập hoặc email', 'Mật khẩu', 'Đăng nhập', 'Đăng nhập bằng Discord', 'Chưa có tài khoản? Đăng ký']
+            : ['Sign in to July', 'Username or email', 'Password', 'Sign in', 'Sign in with Discord', 'No account? Sign up']);
+    f.email.hidden = !reg;
+    f.email.placeholder = vi ? 'Email (không bắt buộc)' : 'Email (optional)';
+    f.pass.autocomplete = reg ? 'new-password' : 'current-password';
+    q('h2').textContent = L[0];
+    const keep = q('[data-a=continue]');
+    keep.hidden = reg || !keep.dataset.name;
+    keep.textContent = (lang === 'vi' ? 'Tiếp tục với ' : 'Continue as ') + (keep.dataset.name || '');
+    ['user', 'pass'].forEach((n, i) => { f[n].placeholder = L[i + 1]; f[n].setAttribute('aria-label', L[i + 1]); });
+    ['[type=submit]', '[data-a=discord] span', '[data-a=register]'].forEach((x, i) => q(x).textContent = L[i + 3]);
     gate.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
   }
 
@@ -1841,8 +1911,79 @@ html.gate-open,html.gate-open body{overflow:hidden}
     if (input.value.trim().toUpperCase() !== code) { failed = true; draw(); render(); input.focus(); return; }
     failed = false; render();
     go.disabled = true;
-    setTimeout(unlock, 700);
+    setTimeout(showLogin, 500);
   });
+
+
+  const login = gate.querySelector('#gLogin'), note = login.querySelector('p');
+  async function showLogin() {
+    const res = await window.sb?.auth.getSession().catch(() => null);
+    const user = res?.data?.session?.user;
+    const keep = login.querySelector('[data-a=continue]');
+    keep.hidden = !user;
+    delete keep.dataset.name;
+    if (user) keep.dataset.name = user.user_metadata?.username || user.email.split('@')[0];
+    render();
+    gate.classList.add('pass');
+    login.hidden = false;
+    setTimeout(() => login.user.focus({ preventScroll: true }), 900);
+  }
+  function enter() {
+    playIntro(() => { unlock(); window.scrollTo(0, 0); });
+    setTimeout(() => gate.style.display = 'none', 450);
+  }
+  async function createAccount(btn) {
+    const handle = login.user.value.trim(), password = login.pass.value;
+    const email = toAuthEmail(login.email.value.trim() || handle);
+    if (!handle) { note.textContent = 'Vui lòng nhập tên tài khoản.'; return; }
+    if (password.length < 6) { note.textContent = 'Mật khẩu cần ít nhất 6 ký tự.'; return; }
+    btn.disabled = true; note.textContent = 'Đang tạo tài khoản...';
+    try {
+      const { data, error } = await window.sb.auth.signUp({ email, password, options: { data: { ref: localStorage.getItem('july_ref') || '', username: handle, display_name: handle } } });
+      if (error) throw error;
+      const users = getSavedUsers();
+      users[handle] = { email };
+      setSavedUsers(users);
+      if (data.session) {
+        await window.sb.from('user_profiles').upsert({ user_id: data.user.id, display_name: handle, avatar_url: '', banner_url: '', updated_at: new Date().toISOString() });
+      }
+      await window.sb.auth.signOut({ scope: 'local' });
+      delete login.querySelector('[data-a=continue]').dataset.name;
+      login.dataset.reg = ''; login.pass.value = ''; login.email.value = '';
+      render();
+      note.textContent = data.session ? 'Đã tạo tài khoản. Nhập mật khẩu mới để vào web.' : 'Đã tạo tài khoản. Nếu July yêu cầu xác nhận email, hãy xác nhận rồi đăng nhập.';
+      login.pass.focus({ preventScroll: true });
+    } catch (err) {
+      note.textContent = 'Tạo tài khoản thất bại: ' + err.message;
+    }
+    btn.disabled = false;
+  }
+  login.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = login.querySelector('[type=submit]');
+    if (!window.sb) { note.textContent = 'Chưa khởi tạo được July.'; return; }
+    if (login.dataset.reg === '1') return createAccount(btn);
+    const name = login.user.value.trim();
+    btn.disabled = true; note.textContent = 'Đang đăng nhập...';
+    try {
+      const email = getSavedUsers()[name]?.email || toAuthEmail(name);
+      const { error } = await window.sb.auth.signInWithPassword({ email, password: login.pass.value });
+      if (error) throw error;
+      localStorage.removeItem(DISCORD_PROFILE_KEY);
+      await syncSupabaseAccountState();
+      renderSessionUI();
+      enter();
+    } catch (err) {
+      note.textContent = 'Đăng nhập thất bại: ' + err.message;
+      btn.disabled = false;
+    }
+  });
+  login.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => {
+    const a = b.dataset.a;
+    if (a === 'continue') enter();
+    if (a === 'register') { login.dataset.reg = login.dataset.reg === '1' ? '' : '1'; login.pass.value = ''; note.textContent = ''; render(); login.user.focus({ preventScroll: true }); }
+    if (a === 'discord') { sessionStorage.setItem('jIntro', '1'); startDiscordLogin(); }
+  }));
 
   draw();
   if (document.fonts) document.fonts.load('700 70px "Be Vietnam Pro"').then(draw, () => {});
@@ -1856,11 +1997,10 @@ html.gate-open,html.gate-open body{overflow:hidden}
   <a class="nav-logo" href="#home"><span>[J]</span> Minh Hiếu.</a>
   <div class="nav-links">
    <a class="nav-item active" href="#home"><span>Trang chủ</span></a>
-   <a class="nav-item" href="#work"><span>Dự án</span></a>
+   <a class="nav-item" href="bang-gia.html"><span>Tham khảo</span></a>
    <a class="nav-item" href="#services"><span>Dịch vụ</span></a>
    <button class="nav-item" type="button" id="openProfileBtn"><span>Hồ sơ</span></button>
    <a class="nav-item" href="dashboard.html"><span>Điều khiển</span></a>
-   <button class="nav-item" type="button" id="openAccountBtn"><span>Tài khoản</span></button>
    <button class="nav-item" type="button" id="appMenuBtn" aria-expanded="false" aria-controls="appMenu"><span>Ứng dụng</span></button>
   </div>
   <a class="nav-cta" href="#contact"><span>Đặt thiết kế ↗</span></a>
@@ -1953,19 +2093,19 @@ html.gate-open,html.gate-open body{overflow:hidden}
 
 <section class="work" id="work">
  <div class="section-head reveal">
-  <div><div class="eyebrow">DỰ ÁN TIÊU BIỂU</div><h2 class="sweep-text">Ý tưởng thành hình.<br><span class="sweep-text-subtle">Dấu ấn sáng tạo.</span></h2></div>
+  <div><div class="eyebrow">THAM KHẢO TIÊU BIỂU</div><h2 class="sweep-text">Ý tưởng thành hình.<br><span class="sweep-text-subtle">Dấu ấn sáng tạo.</span></h2></div>
   <p>Các dự án thiết kế đồ họa &amp; website thực tế đã bàn giao.</p>
  </div>
  <div class="work-grid">
-  <a class="project reveal" href="https://july.bar" target="_blank" rel="noopener noreferrer">
-   <div class="project-top"><div><div class="project-title sweep-text">july. — Web &amp; Visual Identity</div><div class="project-desc">Thiết kế giao diện website doanh nghiệp và hệ thống nhận diện thị giác đồng bộ</div></div><span class="project-arrow">↗</span></div>
-   <div class="project-image"><img src="https://cdn.phototourl.com/anon/2026-11-21-794e4db0-d11d-42f6-9588-2b87ffe96111.jpg" alt="Thiết kế giao diện website và nhận diện thương hiệu"></div>
-   <div class="project-bottom">Thiết kế Website · Nhận diện thương hiệu · july.bar</div>
+  <a class="project reveal" href="bang-gia.html">
+   <div class="project-top"><div><div class="project-title sweep-text">Dịch vụ July&amp; Visual Identity</div><div class="project-desc"></div></div><span class="project-arrow" style="width:auto;padding:0 16px;border-radius:99px;white-space:nowrap;font-size:13px">Bảng giá ↗</span></div>
+   <div class="project-image"><img src="https://cdn.phototourl.com/anon/2026-11-21-794e4db0-d11d-42f6-9588-2b87ffe96111.jpg" alt=""></div>
+   <div class="project-bottom">Bảng giá July</div>
   </a>
-  <a class="project reveal" style="transition-delay:0.14s" href="https://july.bar" target="_blank" rel="noopener noreferrer">
-   <div class="project-top"><div><div class="project-title sweep-text">felina — Digital Art &amp; UI</div><div class="project-desc">Thiết kế đồ họa số hiện đại kết hợp trải nghiệm giao diện người dùng tối giản</div></div><span class="project-arrow">↗</span></div>
-   <div class="project-image"><img src="https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?auto=format&fit=crop&w=1400&q=85" alt="Thiết kế đồ họa nghệ thuật số"></div>
-   <div class="project-bottom">Đồ họa số · Giao diện UI/UX · felina.lat</div>
+  <a class="project reveal" style="transition-delay:0.14s" href="phan-thuong.html">
+   <div class="project-top"><div><div class="project-title sweep-text">Cùng mời bạn bè đồng hành cùng July&amp; </div><div class="project-desc"></div></div><span class="project-arrow" style="width:auto;padding:0 16px;border-radius:99px;white-space:nowrap;font-size:13px">Phần thưởng ↗</span></div>
+   <div class="project-image"><img src="https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?auto=format&fit=crop&w=1400&q=85" alt=""></div>
+   <div class="project-bottom">Hãy Mời Bạn Bè Để Có Hoa Hồng</div>
   </a>
  </div>
  <div class="section-seam" aria-hidden="true"></div>
@@ -2679,7 +2819,7 @@ function showAccountView(tabName = 'login'){
   document.body.classList.add('account-view');
   accountPage.setAttribute('aria-hidden', 'false');
   document.querySelectorAll('.top-nav a.nav-item').forEach(a => a.classList.remove('active'));
-  openAccountBtn.classList.add('active');
+  openAccountBtn?.classList.add('active');
   switchAccountTab(tabName);
   renderSessionUI();
   playAccountFadeAnimation();
@@ -2690,7 +2830,7 @@ function showAccountView(tabName = 'login'){
 function hideAccountView(anchorSelector = null){
   document.body.classList.remove('account-view');
   accountPage.setAttribute('aria-hidden', 'true');
-  openAccountBtn.classList.remove('active');
+  openAccountBtn?.classList.remove('active');
   ensureProfileButtonVisible();
   if(anchorSelector){
     const target = document.querySelector(anchorSelector);
@@ -2701,7 +2841,7 @@ function hideAccountView(anchorSelector = null){
   }
 }
 
-openAccountBtn.addEventListener('click', () => showAccountView('login'));
+openAccountBtn?.addEventListener('click', () => showAccountView('login'));
 openProfileBtn.addEventListener('click', () => { location.href = 'profile.html'; });
 sessionOpenProfileBtn.addEventListener('click', () => { location.href = 'profile.html'; });
 backHomeBtn.addEventListener('click', () => hideAccountView('#home'));
@@ -2807,7 +2947,7 @@ document.getElementById('accCreateBtn').addEventListener('click', async () => {
     email,
     password,
     options: {
-      data: { username: handle, display_name: handle }
+      data: { ref: localStorage.getItem('july_ref') || '', username: handle, display_name: handle }
     }
   });
 
@@ -3282,5 +3422,97 @@ sections.forEach(s=>observer.observe(s));
 </script>
 
 <script>if(location.hash === '#account') showAccountView('login');</script>
+  <style>
+:root{--ease:cubic-bezier(.19,1,.22,1)}
+/* Đảo thả xuống; chờ qua màn xác minh rồi mới chạy */
+.top-nav{animation:island 1s var(--ease) backwards}
+html.gate-open .top-nav{animation:none;opacity:0}
+@keyframes island{from{transform:translateY(-100%) scaleX(.5);opacity:0}}
+.top-nav-wrap.scrolled{padding-top:12px}
+.top-nav-wrap.scrolled .top-nav{transform:scale(.95)}
+
+/* Viên thuốc trượt theo mục đang chọn */
+.top-nav .nav-links{position:relative;gap:2px}
+#navPill{position:absolute;top:0;bottom:0;left:0;width:0;opacity:0;border-radius:99px;background:#27292f;border:1px solid #3a3d45;pointer-events:none;transition:left .65s var(--ease),width .65s var(--ease),opacity .3s}
+.top-nav .nav-links .nav-item{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;flex:none;background:none;border-color:transparent}
+.top-nav .nav-item svg{color:#b6bac2}
+.top-nav .nav-item.active svg,.top-nav .nav-item:hover svg{color:#fff}
+
+.ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top-nav .nav-cta,.hero-actions a{display:inline-flex;align-items:center;gap:7px}
+
+/* Màn hẹp: chỉ mục đang chọn hiện chữ */
+@media(max-width:1000px){
+  .top-nav .nav-links .nav-item:not(.active){gap:0;padding-left:8px;padding-right:8px}
+  .top-nav .nav-item:not(.active) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media(max-width:480px){.top-nav .nav-cta{display:none}}
+@media(prefers-reduced-motion:reduce){.top-nav,#navPill{animation:none!important;transition:none!important}}
+</style>
+<script>
+(() => {
+  const P = {
+    home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
+    work: 'M3 7h18v13H3zM8 7V4h8v3M3 12h18',
+    services: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+    dash: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
+    account: 'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',
+    app: 'M12 3v12M7 10l5 5 5-5M4 21h16',
+    pen: 'M4 20l4-1L19 8l-3-3L5 16z',
+    play: 'M8 5l11 7-11 7z',
+    compass: 'M12 21a9 9 0 100-18 9 9 0 000 18zM15.5 8.5l-2 5-5 2 2-5z'
+  };
+  const add = (sel, key) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    el.insertAdjacentHTML('afterbegin', `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[key]}"/></svg>`);
+    el.title = el.textContent.trim();
+  };
+  add('.top-nav a[href="#home"].nav-item', 'home');
+  add('.top-nav a.nav-item[href="bang-gia.html"]', 'work');
+  add('.top-nav a[href="#services"]', 'services');
+  add('#openProfileBtn', 'profile');
+  add('.top-nav a[href="dashboard.html"]', 'dash');
+  add('#appMenuBtn', 'app');
+  add('.top-nav .nav-cta', 'pen');
+  add('.hero-actions .btn-light', 'play');
+  add('.hero-actions .btn-dark', 'compass');
+
+  const nav = document.querySelector('.top-nav .nav-links');
+  if (!nav) return; // mở riêng file này thì không có thanh menu
+  const pill = document.createElement('i');
+  pill.id = 'navPill';
+  nav.prepend(pill);
+
+  const move = () => {
+    const a = nav.querySelector('.nav-item.active');
+    pill.style.opacity = a ? 1 : 0;
+    if (!a) return;
+    pill.style.left = a.offsetLeft + 'px';
+    pill.style.width = a.offsetWidth + 'px';
+  };
+  const items = nav.querySelectorAll('.nav-item');
+  const sizes = new ResizeObserver(move);
+  const classes = new MutationObserver(move);
+  items.forEach(a => {
+    sizes.observe(a);
+    classes.observe(a, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  // Chọn mục theo vị trí cuộn (mục Dịch vụ quá cao nên cách cũ dễ bỏ sót)
+  addEventListener('scroll', () => {
+    if (document.body.classList.contains('account-view')) return;
+    let id = 'home';
+    ['work', 'services', 'faq', 'contact'].forEach(s => {
+      if (document.getElementById(s).getBoundingClientRect().top < innerHeight * .4) id = s;
+    });
+    nav.querySelectorAll('a.nav-item[href^="#"]').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+  }, { passive: true });
+
+  move();
+  document.fonts.ready.then(move);
+})();
+</script>
 </body>
 </html>
