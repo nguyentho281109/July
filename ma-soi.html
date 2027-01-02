@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma Sói</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;padding:14px;background:#14132b;color:#f4f0ff;font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;text-align:center;transition:background .8s}
+body.day{background:#4a3566}
+main{max-width:440px;margin:auto}
+h1{font-size:44px;margin:24px 0 8px;color:#ffe8a3}
+input,button{font:inherit;border-radius:12px;border:0;padding:12px 16px}
+input{display:block;width:100%;margin:10px 0}
+button{background:#ffe8a3;color:#2a1e3f;font-weight:700;cursor:pointer;margin:4px}
+.bar{display:flex;justify-content:space-between;align-items:center}
+.ring{position:relative;aspect-ratio:1;container-type:inline-size;margin:10px auto}
+.seat,.mid{position:absolute;left:50%;top:50%;translate:-50% -50%}
+.seat{width:23cqw;height:23cqw;margin:0;padding:2px;border-radius:50%;background:#2d2a55;color:#fff;border:3px solid transparent;font-size:12px;line-height:1.2;overflow:hidden;transform:rotate(var(--a)) translateY(-38cqw) rotate(calc(-1 * var(--a)))}
+.seat small{display:block;color:#ffe8a3;font-weight:400}
+.seat.pick{border-color:#ff6b7d;cursor:pointer;box-shadow:0 0 12px #ff6b7d}
+.seat.dead{opacity:.35;text-decoration:line-through}
+.mid{width:46cqw;font-weight:800;font-size:18px}
+#info{color:#ffe8a3;min-height:24px}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <h1>Ma Sói</h1>
+  <p>4 đến 8 người, mỗi người một máy.</p>
+  <input id="name" placeholder="Tên của bạn" maxlength="14">
+  <button id="create">Tạo phòng</button>
+  <input id="code" placeholder="Mã phòng 4 số" inputmode="numeric" maxlength="4">
+  <button id="join">Vào phòng</button>
+  <p id="note" role="status"></p>
+</section>
+<section id="game" hidden>
+  <div class="bar"><button id="quit">Thoát</button><b id="room"></b><button id="mic">Tắt mic</button></div>
+  <div class="ring" id="ring"></div>
+  <p id="info" role="status"></p>
+  <p id="ask"></p>
+  <div id="btns"></div>
+  <p><small id="hear"></small></p>
+</section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const ID = Math.random().toString(36).slice(2, 10);
+const ROLE = { soi: 'Sói', tientri: 'Tiên tri', baove: 'Bảo vệ', phuthuy: 'Phù thủy', dan: 'Dân làng' };
+let ch, isHost, stream, view, G, order = [], peers = {};
+
+// ---- Phòng ----
+const send = (to, o) => ch.send({ type: 'broadcast', event: 'm', payload: { to, from: ID, ...o } });
+async function enter(host) {
+  const name = $('#name').value.trim(), code = host ? String(1000 + Math.random() * 9000 | 0) : $('#code').value.trim();
+  if (!name || !/^\d{4}$/.test(code)) return $('#note').textContent = 'Nhập tên, và mã 4 số nếu vào phòng.';
+  if (!window.sb) return $('#note').textContent = 'Chưa kết nối được Supabase (kiểm tra supabase-config.js).';
+  if (ch) return;
+  isHost = host;
+  ch = sb.channel('masoi-' + code, { config: { presence: { key: ID } } });
+  const mine = ch;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { stream = null; }
+  $('#room').textContent = 'Phòng ' + code;
+  $('#mic').textContent = stream ? 'Tắt mic' : 'Không có mic';
+  ch.on('presence', { event: 'sync' }, sync)
+    .on('broadcast', { event: 'm' }, ({ payload: m }) => {
+      if (m.to !== ID) return;
+      if (m.view) { view = m.view; render(); talk(); }
+      else if (m.act && isHost) act(m.from, m.act);
+      else if (m.rtc) rtc(m.from, m.rtc);
+    })
+    .subscribe(s => { if (s === 'SUBSCRIBED') mine.track({ name, host, t: Date.now() }); });
+  $('#note').textContent = 'Đang kết nối…';
+  setTimeout(() => { if (ch === mine && !view) leave('Không thấy phòng này.'); }, 7000);
+}
+function leave(msg) {
+  if (ch) sb.removeChannel(ch);
+  Object.values(peers).forEach(p => { p.pc.close(); p.audio.srcObject = null; });
+  stream?.getTracks().forEach(t => t.stop());
+  ch = view = G = stream = null; peers = {};
+  $('#game').hidden = true; $('#home').hidden = false; $('#note').textContent = msg || '';
+}
+function sync() {
+  if (!ch) return;
+  order = Object.entries(ch.presenceState()).map(([id, a]) => ({ ...a[0], id })).sort((a, b) => b.host - a.host || a.t - b.t);
+  const i = order.findIndex(p => p.id === ID);
+  if (i < 0) return;
+  if (i >= 8) return leave('Phòng đã đủ 8 người.');
+  if (!order[0].host) return view ? leave('Chủ phòng đã thoát.') : null;
+  const seats = order.slice(0, 8);
+  seats.forEach(p => { if (p.id !== ID && !peers[p.id] && ID < p.id) call(p.id); });
+  for (const id in peers) if (!seats.some(p => p.id === id)) { peers[id].pc.close(); peers[id].audio.srcObject = null; delete peers[id]; }
+  if (isHost) hostSync(seats);
+}
+
+// ---- Voice chat (WebRTC) ----
+function peer(id) {
+  if (peers[id]) return peers[id];
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }), audio = new Audio();
+  audio.autoplay = true;
+  pc.onicecandidate = e => e.candidate && ch && send(id, { rtc: { ice: e.candidate.toJSON() } });
+  pc.ontrack = e => { audio.srcObject = new MediaStream([e.track]); audio.play().catch(() => {}); };
+  return peers[id] = { pc, audio, q: Promise.resolve() };
+}
+async function call(id) {
+  const p = peer(id);
+  p.tx = p.pc.addTransceiver('audio', { direction: 'sendrecv' });
+  await p.pc.setLocalDescription(await p.pc.createOffer());
+  send(id, { rtc: { sdp: p.pc.localDescription.toJSON() } });
+  talk();
+}
+function rtc(from, d) {
+  const p = peer(from);
+  p.q = p.q.then(async () => {
+    if (d.ice) return p.pc.addIceCandidate(d.ice);
+    await p.pc.setRemoteDescription(d.sdp);
+    if (d.sdp.type !== 'offer') return;
+    p.tx = p.pc.getTransceivers()[0];
+    p.tx.direction = 'sendrecv';
+    await p.pc.setLocalDescription(await p.pc.createAnswer());
+    send(from, { rtc: { sdp: p.pc.localDescription.toJSON() } });
+    talk();
+  }).catch(console.warn);
+}
+// Chỉ gửi tiếng cho những người được phép nghe mình
+function talk() {
+  const track = stream?.getAudioTracks()[0] || null;
+  for (const id in peers) peers[id].tx?.sender.replaceTrack(view?.talk.includes(id) ? track : null);
+}
+
+// ---- Luật chơi (chạy trên máy chủ phòng) ----
+const alive = () => G.p.filter(x => x.alive);
+const kill = id => { G.p.find(x => x.id === id).alive = false; };
+const nameOf = id => G.p.find(x => x.id === id)?.name;
+const actors = () => alive().filter(x => G.phase === 'night' ? ['soi', 'tientri', 'baove'].includes(x.role) : G.phase === 'witch' ? x.role === 'phuthuy' : G.phase === 'vote');
+function targets(me) {
+  if (!actors().includes(me) || (G.phase === 'night' && me.role !== 'soi' && G.picks[me.id])) return [];
+  if (G.phase === 'witch') return G.poison ? alive().filter(x => x !== me) : [];
+  return alive().filter(x => G.phase === 'vote' ? x !== me : me.role === 'soi' ? x.role !== 'soi' : me.role === 'tientri' ? x !== me : x.id !== G.last);
+}
+function hostSync(seats) {
+  if (!G || G.phase === 'lobby') G = { phase: 'lobby', msg: '', picks: {}, seen: {}, p: seats.map(s => ({ id: s.id, name: s.name, alive: true })) };
+  else if (G.phase !== 'end') {
+    G.p.forEach(x => { if (x.alive && !seats.some(s => s.id === x.id)) { x.alive = false; G.msg = x.name + ' đã thoát.'; } });
+    if (!win()) advance();
+  }
+  push();
+}
+function start() {
+  const n = G.p.length;
+  if (n < 4) return;
+  const roles = ['soi', 'tientri', 'baove', ...(n >= 6 ? ['soi', 'phuthuy'] : [])];
+  while (roles.length < n) roles.push('dan');
+  roles.sort(() => Math.random() - .5);
+  G.p.forEach((x, i) => { x.role = roles[i]; x.alive = true; });
+  Object.assign(G, { day: 0, save: true, poison: true, last: null, seen: {}, msg: '' });
+  night();
+}
+function night() { G.phase = 'night'; G.day++; G.picks = {}; }
+function win() {
+  const a = alive(), w = a.filter(x => x.role === 'soi').length;
+  if (w && w < a.length - w) return false;
+  G.phase = 'end';
+  G.msg += w ? ' Sói thắng!' : ' Dân làng thắng!';
+  return true;
+}
+function most(list) {
+  const c = {};
+  list.forEach(t => { if (t && t !== 'skip') c[t] = (c[t] || 0) + 1; });
+  const m = Math.max(0, ...Object.values(c));
+  return Object.keys(c).filter(k => c[k] === m);
+}
+function next() {
+  const picks = role => alive().filter(x => x.role === role).map(x => G.picks[x.id]);
+  if (G.phase === 'night') {
+    const t = most(picks('soi'));
+    G.victim = t[Math.random() * t.length | 0] || null;
+    G.last = picks('baove')[0] || null;
+    G.picks = {};
+    if (alive().some(x => x.role === 'phuthuy')) G.phase = 'witch'; else dawn();
+  } else if (G.phase === 'witch') dawn();
+  else if (G.phase === 'day') { G.phase = 'vote'; G.picks = {}; }
+  else if (G.phase === 'vote') {
+    const t = most(alive().map(x => G.picks[x.id]));
+    if (t.length === 1) { kill(t[0]); G.msg = nameOf(t[0]) + ' bị dân làng treo cổ.'; }
+    else G.msg = 'Không đủ phiếu, không ai bị treo.';
+    if (!win()) night();
+  }
+}
+function dawn() {
+  const pick = Object.values(G.picks)[0], dead = new Set();
+  if (G.victim && G.victim !== G.last) dead.add(G.victim);
+  if (pick === 'save') { G.save = false; dead.delete(G.victim); }
+  else if (pick && pick !== 'skip') { G.poison = false; dead.add(pick); }
+  dead.forEach(kill);
+  G.msg = dead.size ? `Đêm qua ${[...dead].map(nameOf).join(', ')} đã chết.` : 'Đêm qua bình yên.';
+  G.phase = 'day'; G.picks = {};
+  win();
+}
+// Đủ người chọn thì tự qua bước
+function advance() {
+  const a = actors();
+  if (a.length && a.every(x => G.picks[x.id])) next();
+}
+function act(from, a) {
+  const me = G?.p.find(x => x.id === from);
+  if (!me) return;
+  if (a.k === 'start') { if (from === ID && G.phase === 'lobby') start(); }
+  else if (a.k === 'next') { if (from === ID) next(); }
+  else if (a.k === 'again') { if (from === ID) { G = null; return hostSync(order.slice(0, 8)); } }
+  else if (a.k === 'skip' || a.k === 'save') {
+    if (!actors().includes(me) || G.phase === 'night' || (a.k === 'save' && !(G.phase === 'witch' && G.save && G.victim))) return;
+    G.picks[from] = a.k;
+    advance();
+  } else {
+    const t = targets(me).find(x => x.id === a.t);
+    if (!t) return;
+    G.picks[from] = t.id;
+    if (G.phase === 'night' && me.role === 'tientri') G.seen[from] = `${t.name} ${t.role === 'soi' ? 'là Sói' : 'không phải Sói'}.`;
+    advance();
+  }
+  push();
+}
+function viewFor(id) {
+  const me = G.p.find(x => x.id === id) || { id, alive: false };
+  const ph = G.phase, playing = ph !== 'lobby' && ph !== 'end', dark = ph === 'night' || ph === 'witch', wolf = me.role === 'soi';
+  const talkTo = !playing ? order.slice(0, 8) : !me.alive ? [] : dark ? (wolf ? alive().filter(x => x.role === 'soi') : []) : order.slice(0, 8);
+  const mine = actors().includes(me), btns = [];
+  let ask = '';
+  if (mine && ph === 'night') ask = wolf ? 'Chọn người để cắn.' : me.role === 'tientri' ? 'Chọn người để soi.' : 'Chọn người để bảo vệ.';
+  if (mine && ph === 'witch') {
+    ask = (G.victim ? `Sói cắn ${nameOf(G.victim)}. ` : '') + (G.poison ? 'Cứu, chạm vào một người để đầu độc, hoặc bỏ qua.' : 'Cứu hoặc bỏ qua.');
+    if (G.save && G.victim) btns.push(['save', 'Cứu']);
+    btns.push(['skip', 'Bỏ qua']);
+  }
+  if (mine && ph === 'vote') { ask = 'Chọn người bạn muốn treo cổ.'; btns.push(['skip', 'Phiếu trắng']); }
+  if (id === ID) {
+    if (ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
+    else if (ph === 'end') btns.push(['again', 'Chơi lại']);
+    else btns.push(['next', ph === 'day' ? 'Bỏ phiếu' : 'Qua bước tiếp']);
+  }
+  const can = targets(me).map(x => x.id);
+  return {
+    day: ph === 'day' || ph === 'vote', ask, btns, talk: talkTo.map(x => x.id).filter(x => x !== id),
+    title: { lobby: `Đang chờ (${G.p.length}/8)`, night: `Đêm ${G.day}`, witch: `Đêm ${G.day}`, day: `Ngày ${G.day}: thảo luận`, vote: 'Bỏ phiếu', end: 'Hết ván' }[ph],
+    info: [me.role && `Bạn là ${ROLE[me.role]}.`, G.msg, G.seen[id]].filter(Boolean).join(' '),
+    hear: !talkTo.length ? 'Mic đang bị khóa' : dark && playing ? 'Chỉ Sói nghe bạn' : 'Mọi người nghe bạn',
+    players: G.p.map(x => {
+      const show = ph === 'end' || x.id === id || (wolf && x.role === 'soi');
+      const vote = (ph === 'vote' || (wolf && ph === 'night' && x.role === 'soi')) && G.picks[x.id];
+      return { id: x.id, name: x.name, alive: x.alive, can: can.includes(x.id), tag: [show && ROLE[x.role], vote && '➜ ' + (nameOf(vote) || 'trắng')].filter(Boolean).join(' ') };
+    })
+  };
+}
+function push() {
+  order.slice(0, 8).forEach(s => {
+    const v = viewFor(s.id);
+    if (s.id === ID) { view = v; render(); talk(); } else send(s.id, { view: v });
+  });
+}
+
+// ---- Giao diện ----
+const doAct = a => isHost ? act(ID, a) : send(order[0].id, { act: a });
+const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text, ...props });
+function render() {
+  $('#home').hidden = true; $('#game').hidden = false;
+  document.body.className = view.day ? 'day' : '';
+  $('#ring').replaceChildren(el('div', view.title, { className: 'mid' }), ...view.players.map((p, i) => {
+    const b = el('button', p.name, { className: `seat${p.can ? ' pick' : ''}${p.alive ? '' : ' dead'}`, onclick: () => p.can && doAct({ t: p.id }) });
+    b.style.setProperty('--a', i * 360 / view.players.length + 'deg');
+    b.append(el('small', p.tag));
+    return b;
+  }));
+  $('#info').textContent = view.info;
+  $('#ask').textContent = view.ask;
+  $('#hear').textContent = view.hear;
+  $('#btns').replaceChildren(...view.btns.map(([k, label]) => el('button', label, { onclick: () => doAct({ k }) })));
+}
+$('#create').onclick = () => enter(true);
+$('#join').onclick = () => enter(false);
+$('#quit').onclick = () => leave();
+$('#mic').onclick = () => {
+  const t = stream?.getAudioTracks()[0];
+  if (!t) return;
+  t.enabled = !t.enabled;
+  $('#mic').textContent = t.enabled ? 'Tắt mic' : 'Bật mic';
+};
+</script>
+</body>
+</html>
