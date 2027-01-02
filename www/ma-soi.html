@@ -26,7 +26,7 @@ button,.back{background:#ffe8a3;color:#241a45;cursor:pointer;text-decoration:non
 .big{transform:scale(1.5);margin:44px;position:relative;animation:rise .8s}
 .claw{position:absolute;inset:0;display:grid;place-items:center;font-size:100px;color:#ff2238;background:repeating-linear-gradient(115deg,#0000 0 22px,#c4001dcc 22px 27px);animation:fade .3s 1s both}
 .shake{animation:shake .5s 1.3s 2}
-.enter{position:fixed;inset:0;z-index:20;background:#ffd6e5;pointer-events:none;animation:open 1s ease forwards}
+.enter{position:fixed;inset:0;z-index:20;background:#0b1f4d;pointer-events:none;animation:open 1s ease forwards}
 @keyframes open{from{clip-path:circle(150%)}to{clip-path:circle(0)}}
 @keyframes fade{from{opacity:0}}@keyframes rise{from{translate:0 40vh;opacity:0}}
 @keyframes shake{20%,60%{translate:-14px 4px}40%,80%{translate:14px -4px}}
@@ -120,6 +120,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 #chat{position:fixed;right:10px;bottom:10px;z-index:9;width:min(340px,calc(100% - 20px));height:min(420px,70%);display:flex;flex-direction:column;padding:10px;border-radius:16px;border:1px solid #ffffff44;background:#030817fa;text-align:left;animation:rise .3s}
 #log{flex:1;overflow:auto;overflow-wrap:anywhere}#log p{margin:4px 0}#log b.self{color:var(--b)}#chat div:last-child{display:flex}#msg{flex:1;min-width:0}
 #chatbtn.new{box-shadow:0 0 14px #fff}
+#rooms button{display:block;width:100%;margin:6px 0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -135,7 +136,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
     <div id="me">Đang lấy tài khoản…</div>
     <button id="join">Vào phòng</button>
   </div>
-  <div id="sizebox" class="panel" hidden><label>Số người chơi <input id="size" type="number" min="4" max="20" value="8"></label><label>Số sói <input id="wolves" type="number" min="1" max="9" value="2"></label><label>Giây mỗi lượt đêm <input id="tnight" type="number" min="15" max="90" value="30"></label><label>Giây bình chọn <input id="tvote" type="number" min="30" max="300" value="60"></label><div class="row"><label><input type="checkbox" data-r="tientri" checked> 🔮 Tiên tri</label><label><input type="checkbox" data-r="baove" checked> 🛡️ Bảo vệ</label><label><input type="checkbox" data-r="phuthuy" checked> 🧪 Phù thủy</label><label><input type="checkbox" data-r="thosan" checked> 🏹 Thợ săn</label><label><input type="checkbox" data-r="cupid" checked> 💘 Tình yêu</label></div><button id="make">Tạo mã phòng</button></div>
+  <div id="sizebox" class="panel" hidden><label>Số người chơi <input id="size" type="number" min="4" max="20" value="8"></label><label>Số sói <input id="wolves" type="number" min="1" max="9" value="2"></label><label>Giây bình chọn <input id="tvote" type="number" min="30" max="300" value="60"></label><div class="row"><label><input type="checkbox" data-r="tientri" checked> 🔮 Tiên tri</label><label><input type="checkbox" data-r="baove" checked> 🛡️ Bảo vệ</label><label><input type="checkbox" data-r="phuthuy" checked> 🧪 Phù thủy</label><label><input type="checkbox" data-r="thosan" checked> 🏹 Thợ săn</label><label><input type="checkbox" data-r="cupid" checked> 💘 Tình yêu</label></div><button id="make">Tạo mã phòng</button></div>
   <p id="codebox" hidden><input id="code" placeholder="Mã phòng 4 số" inputmode="numeric" maxlength="4"><button id="go">Vào</button></p>
   <p id="note" role="status"></p>
   <details class="rules"><summary>📜 Luật chơi</summary><ol>
@@ -147,8 +148,9 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 <li>🏹 <b>Thợ săn</b>: khi chết được bắn theo một người.</li>
 <li>💘 <b>Thần tình yêu</b>: đêm đầu ghép đôi 2 người. Một người chết thì người kia chết theo, và không được bỏ phiếu loại nhau. Nếu cặp đôi gồm 1 Sói, 1 phe dân và chỉ còn hai người họ sống, họ thắng.</li>
 <li>🧑‍🌾 <b>Dân làng:</b> số người còn lại, thảo luận và bỏ phiếu.</li>
-<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi lượt 30 giây). <b>Ngày:</b> bỏ phiếu 60 giây, hoà thì bầu lại một lần.</li>
+<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi vai phải dùng kỹ năng hoặc bỏ qua thì mới tới lượt tiếp theo). <b>Ngày:</b> bỏ phiếu 60 giây, hoà thì bầu lại một lần.</li>
 <li>Người chết vẫn nghe được, nhưng không nói và không bỏ phiếu.</li></ol></details>
+  <div class="panel"><h3>Phòng còn trống</h3><div id="rooms">Đang tải…</div></div>
 </section>
 <section id="game" hidden>
   <div class="bar"><button id="quit">Thoát</button><b id="room"></b><span><button id="chatbtn">💬</button><button id="snd">🔊</button><button id="mic">Tắt mic</button></span></div>
@@ -163,7 +165,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 <li>🏹 <b>Thợ săn</b>: khi chết được bắn theo một người.</li>
 <li>💘 <b>Thần tình yêu</b>: đêm đầu ghép đôi 2 người. Một người chết thì người kia chết theo, và không được bỏ phiếu loại nhau. Nếu cặp đôi gồm 1 Sói, 1 phe dân và chỉ còn hai người họ sống, họ thắng.</li>
 <li>🧑‍🌾 <b>Dân làng:</b> số người còn lại, thảo luận và bỏ phiếu.</li>
-<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi lượt 30 giây). <b>Ngày:</b> bỏ phiếu 60 giây, hoà thì bầu lại một lần.</li>
+<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi vai phải dùng kỹ năng hoặc bỏ qua thì mới tới lượt tiếp theo). <b>Ngày:</b> bỏ phiếu 60 giây, hoà thì bầu lại một lần.</li>
 <li>Người chết vẫn nghe được, nhưng không nói và không bỏ phiếu.</li></ol></details><div class="dock"><div class="time"><i id="bar"></i></div><p id="ask"></p><p id="count"></p><div id="btns"></div><small id="hear"></small></div>
 </section>
 </main>
@@ -311,11 +313,11 @@ function go(ph) {
   if (ph === 'deal') return later(9000 + G.p.length * 700);
   if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(4000); }
   if (['dawn', 'exec', 'shot'].includes(ph)) return later(5500);
-  if (ph === 'thosan') return later(opt.night);
+  if (ph === 'thosan') return later(30000);
   if (ph === 'vote') { G.ends = Date.now() + opt.vote; return later(opt.vote); }
   if (NIGHT.includes(ph)) {
     if (!G.p.some(x => x.role === ph) || (ph === 'cupid' && G.day > 1)) return next();
-    later(actors().length ? opt.night : 5000); // vẫn chờ để không lộ vai đã chết
+    if (!actors().length) later(5000); // vẫn chờ để không lộ vai đã chết
   }
 }
 function next() {
@@ -405,9 +407,9 @@ function act(from, a) {
   else if (a.k === 'again') { if (from !== ID) return; G = null; return hostSync(order.slice(0, order[0].size || 20)); }
   else if (a.k === 'poison') { if (G.phase !== 'phuthuy' || !actors().includes(me) || !G.poison) return; G.mode = 'poison'; tell(from, '☠️ Đã lấy lọ độc, chạm vào một người.'); }
   else if (a.k === 'skip' || a.k === 'save') {
-    if (!actors().includes(me) || !['vote', 'phuthuy', 'thosan'].includes(G.phase) || (a.k === 'save' && !(G.phase === 'phuthuy' && G.save && G.victim))) return;
+    if (!actors().includes(me) || !['vote', 'thosan', ...NIGHT].includes(G.phase) || (a.k === 'save' && !(G.phase === 'phuthuy' && G.save && G.victim))) return;
     if (a.k === 'save') { G.saved = true; G.save = false; tell(from, `💚 Bạn đã cứu ${find(G.victim).name}.`); }
-    else { G.picks[from] = a.k; tell(from, G.phase === 'vote' ? '🗳️ Bạn đã bỏ phiếu trắng.' : '🧪 Bạn đã xong lượt.'); }
+    else { G.picks[from] = a.k; tell(from, G.phase === 'vote' ? '🗳️ Bạn đã bỏ phiếu trắng.' : '✅ Bạn đã xong lượt.'); }
     advance();
   } else {
     const t = targets(me).find(x => x.id === a.t);
@@ -442,6 +444,7 @@ function viewFor(id) {
     }
   }
   if (ph === 'cupid') ask = mine ? 'Bạn là Thần tình yêu: chạm lần lượt vào 2 người để ghép đôi.' : 'Thần tình yêu đang thức…';
+  if (mine && ['soi', 'tientri', 'baove', 'cupid'].includes(ph) && !G.picks[id]) btns.push(['skip', 'Bỏ qua']);
   if (ph === 'thosan') { ask = mine ? 'Bạn là Thợ săn: chọn một người để bắn theo.' : 'Thợ săn đang ngắm bắn…'; if (mine) btns.push(['skip', 'Không bắn']); }
   if (ph === 'vote') { ask = !mine ? '👻 Bạn đã chết: vẫn nghe được, không nói và không bỏ phiếu.' : G.picks[id] ? '✅ Đã bỏ phiếu. Chạm người khác để đổi.' : '👆 Chạm vào người bạn muốn loại.'; if (mine) btns.push(['skip', 'Phiếu trắng']); }
   if (id === ID && ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
@@ -466,6 +469,7 @@ function viewFor(id) {
   };
 }
 function push() {
+  announce();
   order.slice(0, order[0].size || 20).forEach(s => {
     const v = viewFor(s.id);
     if (s.id === ID) { view = v; render(); talk(); } else send(s.id, { view: v });
@@ -608,7 +612,7 @@ function render() {
     const b = card(p, 'button');
     b.className = `card${p.can ? ' can' : ''}${sel === p.id ? ' sel' : ''}${view.myPick === p.id ? ' mine' : ''}${p.alive ? '' : ' dead'}`;
     b.onclick = () => { if (p.can) pick(p); };
-    if (isHost && view.phase === 'lobby' && p.id !== ID) b.append(el('i', '✖ Kick', { className: 'kick', onclick: e => { e.stopPropagation(); kick(p); } }));
+    if (isHost && view.phase !== 'end' && p.id !== ID) b.append(el('i', '✖ Kick', { className: 'kick', onclick: e => { e.stopPropagation(); kick(p); } }));
     b.append(el('i', p.mic ? '🎙️' : '🔇', { className: p.mic ? 'mi on' : 'mi', title: p.mic ? 'Đang bật mic' : 'Đang tắt mic' }));
     b.sig = JSON.stringify([p, b.className]);
     return b;
@@ -662,7 +666,7 @@ $('#mic').onclick = () => {
 let opt = {}, room, skStep, skSig, hideStep, picking = false, mg;
 const banned = new Set();
 const SK = { cupid: ['💘', 'Ghép đôi', '#ff5fa2', '💗'], baove: ['🛡️', 'Bảo vệ', '#4da3ff'], soi: ['🐺', 'Cắn người', '#e5384a', '🩸'], phuthuy: ['☠️', 'Giết người', '#4fd69c'], tientri: ['🔮', 'Soi người', '#8f7bff', '✨'], thosan: ['🏹', 'Bắn người', '#ffb347', '💥'], vote: ['🗳️', 'Bình chọn', '#ffffff'], save: ['💚', 'Cứu người', '#4fd69c', '✨'] };
-const readOpt = () => ({ wolves: +$('#wolves').value || 1, night: Math.min(90, Math.max(15, +$('#tnight').value || 30)) * 1000, vote: Math.min(300, Math.max(30, +$('#tvote').value || 60)) * 1000, roles: [...document.querySelectorAll('[data-r]:checked')].map(x => x.dataset.r) });
+const readOpt = () => ({ wolves: +$('#wolves').value || 1, vote: Math.min(300, Math.max(30, +$('#tvote').value || 60)) * 1000, roles: [...document.querySelectorAll('[data-r]:checked')].map(x => x.dataset.r) });
 function fx(k) {
   const [icon, , color, bit] = SK[k], f = el('div', '', { className: 'fx' });
   f.style.setProperty('--c', color); f.append(el('b', icon));
@@ -729,7 +733,7 @@ async function loadChat() {
 }
 function closeRoom() {
   if (isHost && room) sb.from('masoi_rooms').delete().eq('code', room).then(() => {});
-  room = null; picking = false; skStep = skSig = hideStep = '';
+  room = null; announce(); picking = false; skStep = skSig = hideStep = '';
   ['#skill', '#cf', '#chat'].forEach(s => $(s).hidden = true); $('#log').replaceChildren();
 }
 function sendChat() {
@@ -754,18 +758,39 @@ async function openMic() {
 // ---- Nhạc nền nhỏ, tự tạo, không cần file ----
 function music() {
   if (!ac || mg) return;
-  mg = ac.createGain(); mg.gain.value = quiet ? 0 : .03; mg.connect(ac.destination);
-  const chords = [[110, 220, 261.6, 329.6], [87.3, 174.6, 261.6, 349.2], [98, 196, 246.9, 293.7], [82.4, 164.8, 246.9, 329.6]];
+  mg = ac.createGain(); mg.gain.value = quiet ? 0 : .012; mg.connect(ac.destination);
+  // 12 đoạn, mỗi đoạn 8 giây: lặp lại sau khoảng 96 giây
+  const chords = [[110, 261.6, 329.6, 659.3], [87.3, 261.6, 349.2, 523.3], [130.8, 261.6, 329.6, 784], [98, 246.9, 293.7, 587.3], [110, 261.6, 329.6, 880], [73.4, 220, 349.2, 698.5], [87.3, 220, 349.2, 523.3], [82.4, 207.7, 329.6, 493.9], [110, 261.6, 329.6, 523.3], [98, 246.9, 392, 784], [87.3, 261.6, 349.2, 698.5], [82.4, 246.9, 329.6, 659.3]];
   let i = 0;
+  const note = (f, at, dur, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + dur * .35); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(g).connect(mg); o.start(at); o.stop(at + dur); };
   const play = () => {
     if (document.hidden) return;
-    const t = ac.currentTime;
-    chords[i++ % 4].forEach(f => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + 2); g.gain.linearRampToValueAtTime(0, t + 6.5); o.connect(g).connect(mg); o.start(t); o.stop(t + 6.5); });
+    const t = ac.currentTime, [x, y, z, top] = chords[i++ % chords.length];
+    [x, y, z].forEach(f => note(f, t, 11, .3));
+    note(top, t + 2, 4, .1); note(top * .75, t + 5, 4, .07);
   };
-  play(); setInterval(play, 5000);
+  play(); setInterval(play, 8000);
 }
 addEventListener('pointerdown', music);
-$('#snd').addEventListener('click', () => mg && (mg.gain.value = quiet ? 0 : .03));
+// ---- Danh sách phòng (Realtime presence, chủ phòng thoát là tự mất) ----
+var lob, lobOn = false, lobSig = '';
+function announce() {
+  if (!lobOn) return;
+  const r = isHost && room && G ? { code: room, host: me0.name, n: G.p.filter(x => !x.gone).length, size: order[0].size, open: G.phase === 'lobby' } : null;
+  const sig = r ? JSON.stringify(r) : '';
+  if (sig === lobSig) return;
+  lobSig = sig; r ? lob.track(r) : lob.untrack();
+}
+function drawRooms() {
+  const list = Object.values(lob.presenceState()).map(a => a[a.length - 1]).filter(r => r.open && r.n < r.size);
+  $('#rooms').replaceChildren(...(list.length ? list.map(r => el('button', `Phòng ${r.code} của ${r.host} (${r.n}/${r.size})`, { onclick: () => { $('#code').value = r.code; enter(false); } })) : [el('p', 'Chưa có phòng trống.')]));
+}
+if (window.sb) {
+  lob = sb.channel('masoi-lobby', { config: { presence: { key: ID } } });
+  lob.on('presence', { event: 'sync' }, drawRooms).subscribe(x => { if (x === 'SUBSCRIBED') { lobOn = true; drawRooms(); announce(); } });
+} else $('#rooms').textContent = 'Chưa kết nối được máy chủ.';
+$('#snd').addEventListener('click', () => mg && (mg.gain.value = quiet ? 0 : .012));
 </script>
+<script src="july-anim.js" defer></script>
 </body>
 </html>
