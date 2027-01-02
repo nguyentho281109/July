@@ -6,7 +6,7 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "win": "electron-builder --win --publish never"
+    "win": "electron-builder --win"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -20,8 +20,9 @@
   "build": {
     "appId": "com.minhhieu.july",
     "productName": "July-2.0",
+    "publish": null,
     "files": ["electron/**", "www/**"],
-    "win": { "target": ["nsis", "portable"] },
+    "win": { "target": ["nsis", "portable"], "icon": "www/icon.png" },
     "nsis": { "artifactName": "July-CAIDAT.exe" },
     "portable": { "artifactName": "July-chayngay.exe" }
   }
