@@ -121,6 +121,10 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 #log{flex:1;overflow:auto;overflow-wrap:anywhere}#log p{margin:4px 0}#log b.self{color:var(--b)}#chat div:last-child{display:flex}#msg{flex:1;min-width:0}
 #chatbtn.new{box-shadow:0 0 14px #fff}
 #rooms button{display:block;width:100%;margin:6px 0;overflow-wrap:anywhere}
+#chatbtn{position:fixed;right:10px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:9;width:52px;height:52px;margin:0;padding:0;border-radius:50%}
+#log p{display:flex;gap:8px;align-items:flex-start;margin:8px 0}#log .av{flex:none;width:30px;height:30px;font-size:14px}
+#ov.hush{background:#000}#ov.hush h2{font-size:44px;animation:hush 1.4s ease-out}#ov.hush p{animation:fade 1s 1s both}
+@keyframes hush{from{opacity:0;letter-spacing:14px;filter:blur(8px)}}
 </style>
 <link rel="stylesheet" href="ma-soi-mobile.css">
 </head>
@@ -154,7 +158,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
   <div class="panel"><h3>Phòng còn trống</h3><div id="rooms">Đang tải…</div></div>
 </section>
 <section id="game" hidden>
-  <div class="bar"><button id="quit">Thoát</button><b id="room"></b><span><button id="chatbtn">💬</button><button id="snd">🔊</button><button id="mic">Tắt mic</button></span></div>
+  <div class="bar"><button id="quit">Thoát</button><b id="room"></b><span><button id="snd">🔊</button><button id="mic">Tắt mic</button></span></div>
   <h2 id="title"></h2><p id="info" role="status"></p>
   <div class="row" id="ring"></div>
   <details class="rules"><summary>📜 Luật chơi</summary><ol>
@@ -172,6 +176,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 </main>
 <div id="ov" hidden></div>
 <div id="skill" hidden></div><div id="cf" hidden></div>
+<button id="chatbtn" hidden>💬</button>
 <div id="chat" hidden><button id="chatx">Đóng chat</button><div id="log"></div><div><input id="msg" maxlength="200" placeholder="Nhắn tin…"><button id="sendbtn">Gửi</button></div></div>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -219,7 +224,7 @@ async function enter(host) {
       else if (m.act && isHost) act(m.from, m.act);
       else if (m.rtc) rtc(m.from, m.rtc);
     })
-    .on('broadcast', { event: 'chat' }, ({ payload }) => addMsg(payload))
+    .on('broadcast', { event: 'chat' }, ({ payload }) => addMsg(payload, true))
     .subscribe(async s => { if (s !== 'SUBSCRIBED') return; mine.track({ ...me0, host, size, t: Date.now() }); room = code; if (host) await openRoom(code); loadChat(); });
   $('#note').textContent = 'Đang kết nối…';
   setTimeout(() => { if (ch === mine && !view) leave('Không thấy phòng này.'); }, 7000);
@@ -238,6 +243,7 @@ function sync() {
   order = Object.entries(ch.presenceState()).map(([id, a]) => ({ ...a[0], id })).sort((a, b) => b.host - a.host || a.t - b.t);
   const i = order.findIndex(p => p.id === ID);
   if (i < 0) return;
+  order.forEach(p => avs[p.uid] = p.av); paintAvatars();
   if (!order[0].host) return view ? leave('Chủ phòng đã đóng phòng.') : null;
   if (i >= order[0].size) return leave('Phòng đã đủ người.');
   const seats = order.slice(0, order[0].size);
@@ -311,6 +317,7 @@ const hunter = () => !G.shot && G.p.some(x => x.role === 'thosan' && !x.alive &&
 function go(ph) {
   clearTimeout(timer);
   G.phase = ph; G.picks = {}; G.mode = null; G.step++;
+  if (ph === 'hush') return later(3000);
   if (ph === 'deal') return later(9000 + G.p.length * 700);
   if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(4000); }
   if (['dawn', 'exec', 'shot'].includes(ph)) return later(5500);
@@ -323,7 +330,8 @@ function go(ph) {
 }
 function next() {
   const ph = G.phase, i = NIGHT.indexOf(ph);
-  if (ph === 'deal') go('sleep');
+  if (ph === 'hush') go('deal');
+  else if (ph === 'deal') go('sleep');
   else if (ph === 'sleep') go(NIGHT[0]);
   else if (i >= 0) {
     if (ph === 'soi') { const t = most(alive().filter(x => x.role === 'soi').map(x => G.picks[x.id])); G.victim = t[Math.random() * t.length | 0] || null; }
@@ -355,7 +363,7 @@ function dawn() {
   go('dawn');
 }
 function hostSync(seats) {
-  if (!G || G.phase === 'lobby') G = { phase: 'lobby', step: 0, msg: '', picks: {}, seen: {}, out: [], p: seats.map(s => ({ id: s.id, name: s.name, av: s.av, alive: true })) };
+  if (!G || G.phase === 'lobby') G = { phase: 'lobby', step: 0, msg: '', picks: {}, seen: {}, out: [], p: seats.map(s => ({ id: s.id, name: s.name, av: s.av, alive: true, mic: G?.p.find(x => x.id === s.id)?.mic })) };
   else if (G.phase !== 'end') {
     let left = false;
     G.p.forEach(x => { if (!x.gone && !seats.some(s => s.id === x.id)) { x.gone = left = true; die([x.id]); G.msg = x.name + ' đã thoát.'; } });
@@ -374,7 +382,7 @@ function start() {
   const nums = shuffle(G.p.map((_, i) => i + 1));
   G.p.forEach((x, i) => Object.assign(x, { gone: false, role: roles[i], num: nums[i], alive: true }));
   Object.assign(G, { love: [], shot: false, winner: '', day: 0, save: true, poison: true, last: null, seen: {} });
-  go('deal');
+  go('hush');
 }
 function win() {
   const a = alive(), w = a.filter(x => x.role === 'soi').length;
@@ -431,7 +439,7 @@ function act(from, a) {
 }
 function viewFor(id) {
   const me = find(id) || { id, alive: false }, ph = G.phase, wolf = me.role === 'soi', mine = actors().includes(me), btns = [];
-  const open = ph === 'vote' && me.alive;
+  const pre = ['lobby', 'hush', 'deal'].includes(ph), open = pre || (ph === 'vote' && me.alive);
   let ask = '';
   if (ph === 'soi') ask = mine ? 'Bạn là Sói: cùng đồng đội chọn một người để cắn.' : 'Sói đang thức…';
   if (ph === 'tientri') ask = mine ? 'Bạn là Tiên tri: chọn một người để soi xem có phải Sói không.' : 'Tiên tri đang thức…';
@@ -454,9 +462,9 @@ function viewFor(id) {
   const card = x => ({ id: x.id, name: x.name, av: x.av, num: x.num, alive: x.alive, role: x.role && ROLE[x.role], wolf: x.role === 'soi' });
   return {
     phase: ph, step: G.step, dur: (opt.vote || 60000) / 1000, day: ['dawn', 'vote', 'exec', 'thosan', 'shot'].includes(ph), ask, btns,
-    talk: open ? order.slice(0, order[0].size || 20).map(x => x.id).filter(x => x !== id) : [],
-    title: { lobby: `Phòng chờ (${G.p.length}/${order[0].size || 20})`, deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', thosan: 'Thợ săn', shot: 'Phát súng cuối', end: G.msg }[ph] || `Đêm ${G.day}`,
-    info: [me.role && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id], G.love?.includes(id) && `💘 Bạn đang yêu ${find(G.love.find(i => i !== id))?.name || '…'}.`].filter(Boolean).join(' '),
+    open, talk: open ? order.slice(0, order[0].size || 20).map(x => x.id).filter(x => x !== id) : [],
+    title: { lobby: `Phòng chờ (${G.p.length}/${order[0].size || 20})`, hush: 'Im lặng', deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', thosan: 'Thợ săn', shot: 'Phát súng cuối', end: G.msg }[ph] || `Đêm ${G.day}`,
+    info: [me.role && ph !== 'hush' && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id], G.love?.includes(id) && `💘 Bạn đang yêu ${find(G.love.find(i => i !== id))?.name || '…'}.`].filter(Boolean).join(' '),
     me: me.num, ghost: !!me.role && !me.alive, winner: ph === 'end' ? G.winner : '', won: G.winner === 'love' ? G.love.includes(id) : (G.winner === 'soi') === wolf, table: ph === 'deal' ? [...G.p].sort((a, b) => a.num - b.num).map(x => ROLE[x.role]) : [], note: G.note?.[id],
     left: ph === 'vote' ? Math.ceil((G.ends - Date.now()) / 1000) : 0,
     voted: ph === 'vote' ? `${Object.keys(G.picks).length}/${alive().length} người đã bỏ phiếu` : '',
@@ -465,7 +473,7 @@ function viewFor(id) {
     players: G.p.map(x => {
       const show = ph === 'end' || x.id === id || (wolf && x.role === 'soi');
       const c = card(x), n = Object.values(G.picks).filter(v => v === x.id).length;
-      return { ...c, self: x.id === id, num: x.id === id || ph === 'end' ? c.num : 0, role: [show ? c.role : '', G.love?.includes(x.id) && (ph === 'end' || G.love.includes(id) || me.role === 'cupid') ? '💘' : ''].join(' ').trim(), red: wolf && c.wolf, wolf: false, can: can.includes(x.id), mic: ph === 'vote' && x.alive && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
+      return { ...c, self: x.id === id, num: x.id === id || ph === 'end' ? c.num : 0, role: [show ? c.role : '', G.love?.includes(x.id) && (ph === 'end' || G.love.includes(id) || me.role === 'cupid') ? '💘' : ''].join(' ').trim(), red: wolf && c.wolf, wolf: false, can: can.includes(x.id), mic: (pre || (ph === 'vote' && x.alive)) && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
     })
   };
 }
@@ -495,6 +503,7 @@ function scratch(wait) {
   src.buffer = buf; g.gain.value = .5; src.connect(g).connect(ac.destination); src.start(ac.currentTime + wait);
 }
 const SOUND = {
+  hush: () => tone(110, 55, 2.8, 0, 'sine', .35),
   shot: () => { scratch(0); tone(150, 40, .7, 0, 'sine', .5); },
   sleep: () => { tone(300, 620, .9, 0, 'triangle'); tone(620, 280, 1.6, .9, 'triangle'); }, // sói hú
   dawn: () => [523, 659, 784].forEach((f, i) => tone(f, f, .5, i * .2)),
@@ -540,7 +549,7 @@ function overlay() {
   shown = key; clearInterval(spin); clearTimeout(ovTimer);
   const o = $('#ov');
   o.className = ''; o.replaceChildren();
-  o.hidden = !['deal', 'sleep', 'dawn', 'exec', 'vote', 'end', 'thosan', 'shot', ...NIGHT].includes(view.phase);
+  o.hidden = !['hush', 'deal', 'sleep', 'dawn', 'exec', 'vote', 'end', 'thosan', 'shot', ...NIGHT].includes(view.phase);
   const notice = { baove: '🛡️ Bảo vệ thức dậy', soi: '🐺 Sói thức dậy', phuthuy: '🧪 Phù thủy thức dậy', tientri: '🔮 Tiên tri thức dậy', vote: '🗳️ Đến giờ bình chọn', cupid: '💘 Thần tình yêu thức dậy', thosan: '🏹 Thợ săn giương súng' }[view.phase];
   if (notice) {
     const mine = view.players.some(p => p.can) || view.btns.length;
@@ -552,6 +561,7 @@ function overlay() {
     list.append(...view.players.map(p => el('p', `${p.num}. ${p.name}: ${p.role}${p.alive ? '' : ' 💀'}`)));
     o.append(el('h2', view.winner === 'love' ? '💘 Cặp đôi chiến thắng!' : view.winner === 'soi' ? '🐺 Phe Sói thắng!' : '🌕 Phe Dân làng thắng!'), el('p', view.won ? '🏆 Bạn đã chiến thắng!' : '💀 Bạn đã thua.'), list, el('button', 'Đóng', { onclick: () => o.hidden = true }));
   }
+  if (view.phase === 'hush') { o.className = 'hush'; o.append(el('h2', 'Im lặng'), el('p', 'Họ sẽ luôn nghe thấy bạn cho đến khi đêm tới…')); }
   if (view.phase === 'sleep') o.append(el('h2', '🌙 Mọi người đi ngủ'), el('p', 'Mic đã tắt. Chờ đến lượt của bạn.'));
   if (view.phase === 'deal') {
     const n = el('div', '', { className: 'num' });
@@ -599,7 +609,7 @@ function render() {
   $('#home').hidden = true; $('#game').hidden = false;
   document.body.className = view.day ? 'day' : '';
   // mic: khóa ban đêm, tự mở lại khi tới lượt nói
-  const t = stream?.getAudioTracks()[0], lock = !view.talk.length;
+  const t = stream?.getAudioTracks()[0], lock = !view.open;
   if (t && lock !== locked) { t.enabled = !lock; locked = lock; }
     micText();
   $('#hear').textContent = lock ? 'Mic đang khóa' : '';
@@ -659,7 +669,7 @@ $('#mic').onclick = () => {
   const t = stream?.getAudioTracks()[0];
   if (view?.ghost) return toast('👻 Bạn đã chết, chỉ được nghe.');
   if (!t) return openMic();
-  if (locked) return toast('🔒 Chỉ nói được lúc bình chọn.');
+  if (locked) return toast('🔒 Mic khóa trong đêm, nói được ở phòng chờ và lúc bình chọn.');
   t.enabled = !t.enabled; micText(); report();
 };
 </script>
@@ -687,6 +697,7 @@ function kick(p) {
   ask(`Kick ${p.name}?`, 'Xác nhận', 'Từ chối', () => { const s = order.find(x => x.id === p.id); if (s) { banned.add(s.uid); send(p.id, { kick: 1 }); } });
 }
 function skillUI() {
+  $('#chatbtn').hidden = false;
   $('#quit').textContent = isHost ? 'Đóng phòng' : 'Thoát';
   const step = view.phase + view.step, box = $('#skill'), can = view.players.some(p => p.can);
   if (step !== skStep) { skStep = step; picking = false; skSig = ''; $('#cf').hidden = true; }
@@ -715,12 +726,16 @@ function skillUI() {
   box.append(el('button', 'Ẩn bảng', { onclick: () => { hideStep = step; box.hidden = true; } }));
 }
 // ---- Chat (lưu Supabase, đóng phòng là xóa) ----
-const canChat = () => view && (view.phase === 'end' || (!view.ghost && ['lobby', 'dawn', 'vote', 'exec', 'shot'].includes(view.phase)));
-function addMsg(m) {
-  const p = el('p', ''), log = $('#log');
-  p.append(el('b', m.name + ': ', { className: m.user_id === me0.uid ? 'self' : '' }), m.msg);
+const avs = {};
+const avatar = (uid, name) => face({ name, av: uid === me0.uid ? me0.av : avs[uid] });
+const paintAvatars = () => $('#log').querySelectorAll('p').forEach(p => p.firstChild.replaceWith(avatar(p.dataset.uid, p.dataset.name)));
+function addMsg(m, live) {
+  const p = el('p', ''), t = el('span', ''), log = $('#log');
+  p.dataset.uid = m.user_id; p.dataset.name = m.name;
+  t.append(el('b', m.name + ': ', { className: m.user_id === me0.uid ? 'self' : '' }), m.msg);
+  p.append(avatar(m.user_id, m.name), t);
   log.append(p); log.scrollTop = log.scrollHeight;
-  if ($('#chat').hidden) $('#chatbtn').classList.add('new');
+  if ($('#chat').hidden) { $('#chatbtn').classList.add('new'); if (live) toast(`💬 ${m.name}: ${m.msg}`); }
 }
 async function openRoom(code) {
   await sb.from('masoi_rooms').delete().eq('code', code);
@@ -730,17 +745,16 @@ async function openRoom(code) {
 async function loadChat() {
   $('#log').replaceChildren();
   const { data } = await sb.from('masoi_chat').select('user_id,name,msg').eq('code', room).order('id').limit(100);
-  data?.forEach(addMsg);
+  data?.forEach(m => addMsg(m));
 }
 function closeRoom() {
   if (isHost && room) sb.from('masoi_rooms').delete().eq('code', room).then(() => {});
   room = null; announce(); picking = false; skStep = skSig = hideStep = '';
-  ['#skill', '#cf', '#chat'].forEach(s => $(s).hidden = true); $('#log').replaceChildren();
+  ['#skill', '#cf', '#chat', '#chatbtn'].forEach(s => $(s).hidden = true); $('#log').replaceChildren();
 }
 function sendChat() {
   const msg = $('#msg').value.trim();
   if (!msg || !room) return;
-  if (!canChat()) return toast('Ban đêm hoặc khi đã chết thì không chat được.');
   const m = { code: room, user_id: me0.uid, name: me0.name, msg };
   $('#msg').value = ''; addMsg(m);
   ch.send({ type: 'broadcast', event: 'chat', payload: m });
@@ -773,6 +787,11 @@ function music() {
   play(); setInterval(play, 8000);
 }
 addEventListener('pointerdown', music);
+addEventListener('pointerdown', e => {
+  const b = e.target.closest('button,.back,summary,input[type=checkbox]');
+  if (!b || b.disabled) return;
+  [[740, 0, .07], [1109, .07, .045], [1480, .15, .025], [740, .28, .018]].forEach(([n, at, vol]) => tone(n, n * .985, .6, at, 'sine', vol));
+});
 // ---- Danh sách phòng (Realtime presence, chủ phòng thoát là tự mất) ----
 var lob, lobOn = false, lobSig = '';
 function announce() {
