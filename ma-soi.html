@@ -342,15 +342,15 @@ function viewFor(id) {
     talk: open ? order.slice(0, 8).map(x => x.id).filter(x => x !== id) : [],
     title: { lobby: `Phòng chờ (${G.p.length}/8)`, deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', end: G.msg }[ph] || `Đêm ${G.day}`,
     info: [me.role && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id]].filter(Boolean).join(' '),
-    me: me.num, note: G.note?.[id],
+    me: me.num, table: ph === 'deal' ? [...G.p].sort((a, b) => a.num - b.num).map(x => ROLE[x.role]) : [], note: G.note?.[id],
     left: ph === 'vote' ? Math.ceil((G.ends - Date.now()) / 1000) : 0,
     voted: ph === 'vote' ? `${Object.keys(G.picks).length}/${alive().length} người đã bỏ phiếu` : '',
     myPick: G.picks[id] || null,
-    out: ph === 'dawn' || ph === 'exec' ? G.out.map(i => card(find(i))) : [],
+    out: ph === 'dawn' || ph === 'exec' ? G.out.map(i => ({ ...card(find(i)), num: 0 })) : [],
     players: G.p.map(x => {
       const show = ph === 'end' || x.id === id || (wolf && x.role === 'soi');
       const c = card(x), n = Object.values(G.picks).filter(v => v === x.id).length;
-      return { ...c, role: show ? c.role : '', red: wolf && c.wolf, wolf: false, can: can.includes(x.id), mic: ph === 'vote' && x.alive && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
+      return { ...c, num: x.id === id || ph === 'end' ? c.num : 0, role: show ? c.role : '', red: wolf && c.wolf, wolf: false, can: can.includes(x.id), mic: ph === 'vote' && x.alive && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
     })
   };
 }
@@ -441,7 +441,7 @@ function overlay() {
       if (t === 35) { head.textContent = `Số của bạn là ${view.me}`; o.replaceChildren(head, list); }
       if ((t - 35) % 7) return;
       const num = ++shownRows, mine = num === view.me;
-      list.append(el('p', mine ? `${num}: ${view.players.find(p => p.num === num).role} (bạn)` : `${num}: ❔ bí mật`, { className: mine ? 'me' : '' }));
+      list.append(el('p', `${num}: ${view.table[num - 1]}${mine ? ' (bạn)' : ''}`, { className: mine ? 'me' : '' }));
       tone(500 + num * 80, 500 + num * 80, .18, 0, 'triangle', .25);
       if (num === view.players.length) clearInterval(spin);
     }, 90);
