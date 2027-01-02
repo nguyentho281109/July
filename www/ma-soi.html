@@ -168,7 +168,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 <li>🐺 <b>Sói</b>: mỗi đêm cùng cắn một người.</li>
 <li>🔮 <b>Tiên tri:</b> mỗi đêm soi một người.</li>
 <li>🛡️ <b>Bảo vệ:</b> mỗi đêm che một người, không trùng hai đêm liền.</li>
-<li>🧪 <b>Phù thủy</b>: một lọ cứu, một lọ độc, mỗi lọ dùng một lần.</li>
+<li>🧪 <b>Phù thủy</b>: một lọ cứu, một lọ độc, mỗi lọ dùng một lần. Nếu độc chết hết Sói thì vết cắn đêm đó bị huỷ.</li>
 <li>🏹 <b>Thợ săn</b>: khi chết được bắn theo một người.</li>
 <li>💘 <b>Thần tình yêu</b>: đêm đầu ghép đôi 2 người. Một người chết thì người kia chết theo, và không được bỏ phiếu loại nhau. Nếu cặp đôi gồm 1 Sói, 1 phe dân và chỉ còn hai người họ sống, họ thắng.</li>
 <li>🧑‍🌾 <b>Dân làng:</b> số người còn lại, thảo luận và bỏ phiếu.</li>
@@ -185,7 +185,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 <li>🐺 <b>Sói</b>: mỗi đêm cùng cắn một người.</li>
 <li>🔮 <b>Tiên tri:</b> mỗi đêm soi một người.</li>
 <li>🛡️ <b>Bảo vệ:</b> mỗi đêm che một người, không trùng hai đêm liền.</li>
-<li>🧪 <b>Phù thủy</b>: một lọ cứu, một lọ độc, mỗi lọ dùng một lần.</li>
+<li>🧪 <b>Phù thủy</b>: một lọ cứu, một lọ độc, mỗi lọ dùng một lần. Nếu độc chết hết Sói thì vết cắn đêm đó bị huỷ.</li>
 <li>🏹 <b>Thợ săn</b>: khi chết được bắn theo một người.</li>
 <li>💘 <b>Thần tình yêu</b>: đêm đầu ghép đôi 2 người. Một người chết thì người kia chết theo, và không được bỏ phiếu loại nhau. Nếu cặp đôi gồm 1 Sói, 1 phe dân và chỉ còn hai người họ sống, họ thắng.</li>
 <li>🧑‍🌾 <b>Dân làng:</b> số người còn lại, thảo luận và bỏ phiếu.</li>
@@ -359,8 +359,9 @@ function go(ph) {
   if (ph === 'story') return later(30000);
   if (ph === 'deal') return later(9000 + G.p.length * 700);
   if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(8000); }
-  if (['dawn', 'exec', 'shot'].includes(ph)) return later(ph === 'dawn' ? 12000 : 8000);
-  if (ph === 'thosan') return later(30000);
+  if (['dawn', 'exec', 'shot'].includes(ph)) return later(ph === 'shot' ? 8000 : 12000);
+  if (ph === 'wait') return later(10000);
+  if (ph === 'thosan') return; // chờ Thợ săn bắn hoặc bỏ qua
   if (ph === 'vote') { G.ends = Date.now() + opt.vote; return later(opt.vote); }
   if (NIGHT.includes(ph)) {
     if (!G.p.some(x => x.role === ph) || (ph === 'cupid' && G.day > 1)) return next();
@@ -381,9 +382,11 @@ function next() {
   } else if (ph === 'vote') {
     const t = most(alive().map(x => G.picks[x.id]));
     if (t.length > 1 && !G.tie) { G.tie = t; G.msg = 'Hoà phiếu, bầu lại giữa những người hoà.'; return go('vote'); }
-    G.out = t.length === 1 ? t : [];
+    G.pending = t.length === 1 ? t : [];
     G.msg = '';
-    G.out = die(G.out);
+    go('wait');
+  } else if (ph === 'wait') {
+    G.out = die(G.pending);
     go('exec');
   } else if (ph === 'thosan') {
     const t = Object.values(G.picks)[0];
@@ -396,10 +399,10 @@ function next() {
   }
 }
 function dawn() {
-  const dead = new Set();
-  if (G.victim && G.victim !== G.guard && !G.saved) dead.add(G.victim);
-  if (G.killed) dead.add(G.killed);
-  G.out = die([...dead]);
+  const dead = die(G.killed ? [G.killed] : []);
+  // Sói đã chết hết trong đêm thì vết cắn bị huỷ
+  if (alive().some(x => x.role === 'soi') && G.victim && G.victim !== G.guard && !G.saved) dead.push(...die([G.victim]));
+  G.out = dead;
   go('dawn');
 }
 function hostSync(seats) {
@@ -445,7 +448,7 @@ function advance() {
   if (G.phase !== 'vote' && G.phase !== 'thosan' && !NIGHT.includes(G.phase)) return;
   const a = actors();
   if (!a.length) later(6000);
-  else if (a.every(x => G.picks[x.id])) later(3000); // chờ để đọc kết quả
+  else if (a.every(x => G.picks[x.id])) later(G.phase === 'vote' ? 500 : 3000); // chờ để đọc kết quả
 }
 let noteId = 0;
 const tell = (id, text) => (G.note ||= {})[id] = { n: ++noteId, text };
@@ -480,7 +483,7 @@ function act(from, a) {
 }
 function viewFor(id, watch) {
   const me = find(id) || { id, alive: false }, ph = G.phase, wolf = me.role === 'soi', mine = actors().includes(me), btns = [];
-  const pre = ['lobby', 'hush', 'story', 'deal'].includes(ph), open = !watch && (pre || (ph === 'vote' && me.alive));
+  const pre = ['lobby', 'hush', 'story', 'deal'].includes(ph), open = !watch && (pre || (['vote', 'wait'].includes(ph) && me.alive));
   let ask = '';
   if (ph === 'soi') ask = mine ? 'Bạn là Sói: cùng đồng đội chọn một người để cắn.' : 'Sói đang thức…';
   if (ph === 'tientri') ask = mine ? 'Bạn là Tiên tri: chọn một người để soi xem có phải Sói không.' : 'Tiên tri đang thức…';
@@ -496,6 +499,7 @@ function viewFor(id, watch) {
   if (ph === 'cupid') ask = mine ? 'Bạn là Thần tình yêu: chạm lần lượt vào 2 người để ghép đôi.' : 'Thần tình yêu đang thức…';
   if (mine && ['soi', 'tientri', 'baove', 'cupid'].includes(ph) && !G.picks[id]) btns.push(['skip', 'Bỏ qua']);
   if (ph === 'thosan') { ask = mine ? 'Bạn là Thợ săn: chọn một người để bắn theo.' : 'Thợ săn đang ngắm bắn…'; if (mine) btns.push(['skip', 'Không bắn']); }
+  if (ph === 'wait') ask = 'Chờ 10 giây để công bố kết quả…';
   if (ph === 'vote') { ask = !mine ? '👻 Bạn đã chết: vẫn nghe được, không nói và không bỏ phiếu.' : G.picks[id] ? '✅ Đã bỏ phiếu. Chạm người khác để đổi.' : '👆 Chạm vào người bạn muốn loại.'; if (mine) btns.push(['skip', 'Phiếu trắng']); }
   if (id === ID && ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
   if (id === ID && ph === 'end') btns.push(['again', 'Chơi lại']);
@@ -503,9 +507,9 @@ function viewFor(id, watch) {
   const can = targets(me).map(x => x.id);
   const card = x => ({ id: x.id, uid: x.uid, name: x.name, av: x.av, num: x.num, alive: x.alive, role: x.role && ROLE[x.role], wolf: x.role === 'soi' });
   return {
-    phase: ph, step: G.step, dur: (opt.vote || 120000) / 1000, day: ['dawn', 'vote', 'exec', 'thosan', 'shot'].includes(ph), ask, btns,
+    phase: ph, step: G.step, dur: (opt.vote || 120000) / 1000, day: ['dawn', 'vote', 'wait', 'thosan', 'shot'].includes(ph), ask, btns,
     spec: !!watch, open, talk: open ? [...order.slice(0, order[0].size || 20), ...watchers()].map(x => x.id).filter(x => x !== id) : [],
-    title: { lobby: `Phòng chờ (${G.p.length}/${order[0].size || 20})`, hush: 'Im lặng', story: 'Cốt truyện', deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', thosan: 'Thợ săn', shot: 'Phát súng cuối', end: G.msg }[ph] || `Đêm ${G.day}`,
+    title: { lobby: `Phòng chờ (${G.p.length}/${order[0].size || 20})`, hush: 'Im lặng', story: 'Cốt truyện', deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, wait: 'Đã bỏ phiếu xong', exec: 'Kết quả', thosan: 'Thợ săn', shot: 'Phát súng cuối', end: G.msg }[ph] || `Đêm ${G.day}`,
     info: [me.role && ph !== 'hush' && ph !== 'story' && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id], !watch && watchers().length && 'Admin đang theo dõi phòng (nghe mic, xem chat).', G.love?.includes(id) && `💘 Bạn đang yêu ${find(G.love.find(i => i !== id))?.name || '…'}.`].filter(Boolean).join(' '),
     me: me.num, ghost: !!me.role && !me.alive, winner: ph === 'end' ? G.winner : '', won: G.winner === 'love' ? G.love.includes(id) : (G.winner === 'soi') === wolf, table: ph === 'deal' ? [...G.p].sort((a, b) => a.num - b.num).map(x => ROLE[x.role]) : [], note: G.note?.[id],
     left: ph === 'vote' ? Math.ceil((G.ends - Date.now()) / 1000) : 0,
@@ -515,7 +519,7 @@ function viewFor(id, watch) {
     players: G.p.map(x => {
       const show = watch || ph === 'end' || x.id === id || (wolf && x.role === 'soi');
       const c = card(x), n = Object.values(G.picks).filter(v => v === x.id).length;
-      return { ...c, self: x.id === id, num: watch || x.id === id || ph === 'end' ? c.num : 0, role: [show ? c.role : '', G.love?.includes(x.id) && (watch || ph === 'end' || G.love.includes(id) || me.role === 'cupid') ? '💘' : ''].join(' ').trim(), red: (wolf || watch) && c.wolf, wolf: false, can: can.includes(x.id), mic: (pre || (ph === 'vote' && x.alive)) && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && (wolf || watch))) ? n : 0 };
+      return { ...c, self: x.id === id, num: watch || x.id === id || ph === 'end' ? c.num : 0, role: [show ? c.role : '', G.love?.includes(x.id) && (watch || ph === 'end' || G.love.includes(id) || me.role === 'cupid') ? '💘' : ''].join(' ').trim(), red: (wolf || watch) && c.wolf, wolf: false, can: can.includes(x.id), mic: (pre || (['vote', 'wait'].includes(ph) && x.alive)) && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && (wolf || watch))) ? n : 0 };
     })
   };
 }
@@ -706,12 +710,17 @@ function overlay() {
     view.out.forEach(p => o.append(el('h2', `💀 ${p.name} là ${p.role}`)));
   }
   if (view.phase === 'exec') {
-    const p = view.out[0];
-    if (!p) return o.append(el('h2', 'Không đủ phiếu, không ai bị giết'));
-    const c = card({ ...p, role: '' });
-    c.className = 'card big';
-    o.append(c, el('h2', `${p.name} là ${p.role}`), el('h2', p.wolf ? '⚔️ Đã giết được 1 Sói!' : ''));
-    view.out.slice(1).forEach(q => o.append(el('p', `💔 ${q.name} (${q.role}) chết theo người yêu.`)));
+    o.className = 'hush';
+    o.append(el('h2', '🌙 Màn đêm buông xuống'));
+    ovTimer = setTimeout(() => {
+      o.replaceChildren();
+      const p = view.out[0];
+      if (!p) return o.append(el('h2', 'Không đủ phiếu, không ai bị giết'));
+      const c = card({ ...p, role: '' });
+      c.className = 'card big';
+      o.append(c, el('h2', `${p.name} là ${p.role}`), el('h2', p.wolf ? '⚔️ Đã giết được 1 Sói!' : ''));
+      view.out.slice(1).forEach(q => o.append(el('p', `💔 ${q.name} (${q.role}) chết theo người yêu.`)));
+    }, 3500);
   }
 }
 function render() {
