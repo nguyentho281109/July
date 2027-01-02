@@ -196,7 +196,7 @@ const ID = Math.random().toString(36).slice(2, 10);
 const ROLE = { soi: '🐺 Sói', tientri: '🔮 Tiên tri', baove: '🛡️ Bảo vệ', phuthuy: '🧪 Phù thủy', dan: '🧑‍🌾 Dân làng', thosan: '🏹 Thợ săn', cupid: '💘 Thần tình yêu' };
 const NIGHT = ['cupid', 'baove', 'soi', 'phuthuy', 'tientri'];
 const adminIds = new Set(), greeted = new Set();
-const tag = uid => adminIds.has(uid) ? el('span', 'admin', { className: 'adm' }) : '';
+const adminTag = uid => adminIds.has(uid) ? el('span', 'admin', { className: 'adm' }) : '';
 let ch, isHost, stream, view, G, order = [], peers = {}, me0, timer, sel, shown, spin, locked = true;
 
 // ---- Tài khoản Supabase ----
@@ -212,7 +212,7 @@ let ch, isHost, stream, view, G, order = [], peers = {}, me0, timer, sel, shown,
     const { data: ad } = await sb.from('masoi_admins').select('user_id');
     ad?.forEach(a => adminIds.add(a.user_id));
     isAdmin = adminIds.has(user.id);
-    $('#me').lastChild.append(tag(user.id));
+    $('#me').lastChild.append(adminTag(user.id));
     if (lobOn) drawRooms();
   } catch (e) { $('#me').textContent = 'Bạn cần đăng nhập ở trang chủ trước nhé.'; }
 })();
@@ -574,7 +574,7 @@ function card(p, tag = 'div') {
   const t = el('div', '');
   t.append(el('b', (p.num ? p.num + '. ' : '') + p.name, { className: p.self ? 'me-name' : p.red ? 'red' : '' }), el('small', [p.role, p.votes && p.votes + ' phiếu'].filter(Boolean).join(', ')));
   if (p.voters) t.append(el('small', '🗳️ ' + p.voters));
-  t.firstChild.append(tag(p.uid));
+  t.firstChild.append(adminTag(p.uid));
   c.append(face(p), t);
   return c;
 }
@@ -594,7 +594,7 @@ function overlay() {
   }
   if (view.phase === 'end') {
     const list = el('div', '', { className: 'list' });
-    list.append(...view.players.map(p => { const row = el('p', `${p.num}. ${p.name}`); row.append(tag(p.uid), `: ${p.role}${p.alive ? '' : ' 💀'}`); return row; }));
+    list.append(...view.players.map(p => { const row = el('p', `${p.num}. ${p.name}`); row.append(adminTag(p.uid), `: ${p.role}${p.alive ? '' : ' 💀'}`); return row; }));
     o.append(el('h2', view.winner === 'love' ? '💘 Cặp đôi chiến thắng!' : view.winner === 'soi' ? '🐺 Phe Sói thắng!' : '🌕 Phe Dân làng thắng!'), el('p', view.won ? '🏆 Bạn đã chiến thắng!' : '💀 Bạn đã thua.'), list, el('button', 'Đóng', { onclick: () => o.hidden = true }));
   }
   if (view.phase === 'hush') { o.className = 'hush'; o.append(el('h2', 'Im lặng'), el('p', 'Họ sẽ luôn nghe thấy bạn cho đến khi đêm tới…')); }
@@ -778,7 +778,7 @@ const paintAvatars = () => $('#log').querySelectorAll('p').forEach(p => p.firstC
 function addMsg(m, live) {
   const p = el('p', ''), t = el('span', ''), log = $('#log');
   p.dataset.uid = m.user_id; p.dataset.name = m.name;
-  t.append(el('b', m.name, { className: m.user_id === me0.uid ? 'self' : '' }), tag(m.user_id), ': ', m.msg);
+  t.append(el('b', m.name, { className: m.user_id === me0.uid ? 'self' : '' }), adminTag(m.user_id), ': ', m.msg);
   p.append(avatar(m.user_id, m.name), t);
   log.append(p); log.scrollTop = log.scrollHeight;
   if ($('#chat').hidden) { $('#chatbtn').classList.add('new'); if (live) toast(`💬 ${m.name}: ${m.msg}`); }
@@ -867,7 +867,7 @@ function drawRooms() {
   const all = Object.values(lob.presenceState()).map(a => a[a.length - 1]);
   const col = (title, list, can, go) => {
     const d = el('div', '');
-    d.append(el('h4', title), ...(list.length ? list.map(r => { const b = el('button', `Phòng ${r.code} của ${r.host}`, { disabled: !can(r), onclick: () => { $('#code').value = r.code; go(); } }); b.append(tag(r.uid), ` (${r.n}/${r.size})`); return b; }) : [el('p', 'Chưa có.')]));
+    d.append(el('h4', title), ...(list.length ? list.map(r => { const b = el('button', `Phòng ${r.code} của ${r.host}`, { disabled: !can(r), onclick: () => { $('#code').value = r.code; go(); } }); b.append(adminTag(r.uid), ` (${r.n}/${r.size})`); return b; }) : [el('p', 'Chưa có.')]));
     return d;
   };
   $('#rooms').replaceChildren(
