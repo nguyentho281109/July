@@ -1280,7 +1280,7 @@ dlg.onclick = async e => {
     if (duel) await Promise.race([call('leave'), new Promise(r => setTimeout(r, 2000))]).catch(() => {}); // thoát giữa trận là thua
     await Promise.race([save(), new Promise(r => setTimeout(r, 2000))]);
     if (a === 'close' && !calm.matches) await curtain().animate([circle(0), circle(150)], { duration: 550, easing: smooth, fill: 'forwards' }).finished;
-    location.href = a === 'masoi' ? 'ma-soi.html' : 'dashboard.html';
+    location.href = a === 'masoi' ? 'ma-soi.html' : 'index.html';
   }
   if (a === 'new' && !duel?.on) { save(); newGame(); }
   if (a === 'next' && !party) music();
