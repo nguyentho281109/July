@@ -3,61 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ma Sói</title>
+<title>Đêm Trăng Tròn</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100dvh;padding:14px;background:#14132b;color:#f4f0ff;font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;text-align:center;transition:background .8s}
-body.day{background:#4a3566}
-main{max-width:440px;margin:auto}
-h1{font-size:44px;margin:24px 0 8px;color:#ffe8a3}
-input,button{font:inherit;border-radius:12px;border:0;padding:12px 16px}
-input{display:block;width:100%;margin:10px 0}
-button{background:#ffe8a3;color:#2a1e3f;font-weight:700;cursor:pointer;margin:4px}
+body{margin:0;min-height:100dvh;padding:14px;background:radial-gradient(circle at 80% 12%,#fff8d6 0 38px,#fff3b055 44px,#0000 120px),linear-gradient(#070b24,#1c1a45);color:#f4f0ff;font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;text-align:center}
+body.day{background:linear-gradient(#5b6fb8,#e7a977)}
+main{max-width:760px;margin:auto}h1{font-size:38px;margin:110px 0 20px;color:#ffe8a3}
+button,input,.back{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px;margin:4px}
+button,.back{background:#ffe8a3;color:#241a45;cursor:pointer;text-decoration:none;display:inline-block}
 .bar{display:flex;justify-content:space-between;align-items:center}
-.ring{position:relative;aspect-ratio:1;container-type:inline-size;margin:10px auto}
-.seat,.mid{position:absolute;left:50%;top:50%;translate:-50% -50%}
-.seat{width:23cqw;height:23cqw;margin:0;padding:2px;border-radius:50%;background:#2d2a55;color:#fff;border:3px solid transparent;font-size:12px;line-height:1.2;overflow:hidden;transform:rotate(var(--a)) translateY(-38cqw) rotate(calc(-1 * var(--a)))}
-.seat small{display:block;color:#ffe8a3;font-weight:400}
-.seat.pick{border-color:#ff6b7d;cursor:pointer;box-shadow:0 0 12px #ff6b7d}
-.seat.dead{opacity:.35;text-decoration:line-through}
-.mid{width:46cqw;font-weight:800;font-size:18px}
-#info{color:#ffe8a3;min-height:24px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0}
+.card{width:104px;min-height:138px;padding:10px 6px;margin:0;background:#2d2a66;color:#fff;border:3px solid #0000;display:flex;flex-direction:column;align-items:center;gap:4px;overflow-wrap:anywhere;font-size:13px}
+.card.can{border-color:#8f8ad8}.card.sel{border-color:#ffe8a3;box-shadow:0 0 16px #ffe8a3}.card.dead{opacity:.35}
+.card .red{color:#ff4d5e}
+.av{width:60px;height:60px;border-radius:50%;background:#55518f;display:grid;place-items:center;font-size:26px;object-fit:cover}
+#ov{position:fixed;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow:auto;animation:fade .5s}
+#ov h2{font-size:28px;margin:8px}.num{font-size:84px;font-weight:800;color:#ffe8a3}
+.list{width:min(360px,100%);text-align:left}.list p{margin:4px;padding:8px 12px;border-radius:10px;background:#1c1a45}.list p.me{background:#ffe8a3;color:#241a45;font-weight:800}
+.big{transform:scale(1.5);margin:44px;position:relative;animation:rise .8s}
+.claw{position:absolute;inset:0;display:grid;place-items:center;font-size:100px;color:#ff2238;background:repeating-linear-gradient(115deg,#0000 0 22px,#c4001dcc 22px 27px);animation:fade .3s 1s both}
+.shake{animation:shake .5s 1.3s 2}
+.enter{position:fixed;inset:0;z-index:20;background:#ffd6e5;pointer-events:none;animation:open 1s ease forwards}
+@keyframes open{from{clip-path:circle(150%)}to{clip-path:circle(0)}}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{translate:0 40vh;opacity:0}}
+@keyframes shake{20%,60%{translate:-14px 4px}40%,80%{translate:14px -4px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+/* Huyền bí */
+body{background:radial-gradient(circle at 80% 12%,#fdf6d8 0 40px,#c9a6ff66 48px,#0000 150px),radial-gradient(ellipse at 20% 100%,#6d28d955,#0000 60%),linear-gradient(#05020f,#1a0b35 55%,#2d0f45) fixed}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 30px 40px,#fff,#0000),radial-gradient(1px 1px at 110px 120px,#d8b4fe,#0000);background-size:170px 190px;animation:twinkle 3s ease-in-out infinite alternate}
+body.day{background:linear-gradient(#3b2a6b,#8b4a7a 60%,#d98b6a) fixed}
+h1,#title{color:#f3d98b;text-shadow:0 0 18px #a855f7}
+button,.back{background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;box-shadow:0 0 12px #8b5cf666;border:1px solid #c4b5fd55}
+.card{background:linear-gradient(160deg,#2e1a5e,#140a2e);border:2px solid #7c3aed55}.card.can{border-color:#a78bfa}.card.sel{border-color:#f3d98b}
+#ov{background:radial-gradient(circle,#1b0a33,#000 75%)}
+.paw{position:relative;display:inline-block;overflow:visible}
+.paw i{position:absolute;top:-8px;width:6px;height:78px;border-radius:50%;background:linear-gradient(#0000,#ff1f3d 35%,#7f0012);box-shadow:0 0 6px #ff1f3d;rotate:32deg;scale:1 0;transform-origin:top;animation:slash .18s ease-in forwards}
+.paw i:nth-of-type(1){left:12px;animation-delay:1.3s}.paw i:nth-of-type(2){left:28px;animation-delay:1.45s}.paw i:nth-of-type(3){left:44px;animation-delay:1.6s}
+.paw em{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;font-style:normal;opacity:0;animation:pounce .9s .5s ease-in}
+@keyframes slash{to{scale:1 1}}
+@keyframes pounce{0%{opacity:0;translate:90px -70px;scale:2}30%,70%{opacity:1}100%{opacity:0;translate:-60px 40px;scale:1}}
+@keyframes twinkle{to{opacity:.25}}
 </style>
 </head>
 <body>
+<div class="enter"></div>
 <main>
 <section id="home">
-  <h1>Ma Sói</h1>
-  <p>4 đến 8 người, mỗi người một máy.</p>
-  <input id="name" placeholder="Tên của bạn" maxlength="14">
-  <button id="create">Tạo phòng</button>
-  <input id="code" placeholder="Mã phòng 4 số" inputmode="numeric" maxlength="4">
-  <button id="join">Vào phòng</button>
+  <a class="back" href="july-block.html">Về July Block</a>
+  <h1>🌕<br>Đêm Trăng Tròn</h1>
+  <p>🐺 🔮 🛡️ 🧪</p>
+  <p id="me">Đang lấy tài khoản…</p>
+  <button id="create">Tạo phòng</button><button id="join">Vào phòng</button>
+  <p id="codebox" hidden><input id="code" placeholder="Mã phòng 4 số" inputmode="numeric" maxlength="4"><button id="go">Vào</button></p>
   <p id="note" role="status"></p>
 </section>
 <section id="game" hidden>
   <div class="bar"><button id="quit">Thoát</button><b id="room"></b><button id="mic">Tắt mic</button></div>
-  <div class="ring" id="ring"></div>
-  <p id="info" role="status"></p>
-  <p id="ask"></p>
-  <div id="btns"></div>
-  <p><small id="hear"></small></p>
+  <h2 id="title"></h2><p id="info" role="status"></p><p id="ask"></p>
+  <div class="row" id="ring"></div><div id="btns"></div><p><small id="hear"></small></p>
 </section>
 </main>
+<div id="ov" hidden></div>
 <script>
 const $ = s => document.querySelector(s);
 const ID = Math.random().toString(36).slice(2, 10);
-const ROLE = { soi: 'Sói', tientri: 'Tiên tri', baove: 'Bảo vệ', phuthuy: 'Phù thủy', dan: 'Dân làng' };
-let ch, isHost, stream, view, G, order = [], peers = {};
+const ROLE = { soi: '🐺 Sói', tientri: '🔮 Tiên tri', baove: '🛡️ Bảo vệ', phuthuy: '🧪 Phù thủy', dan: '🧑‍🌾 Dân làng' };
+const NIGHT = ['baove', 'soi', 'phuthuy', 'tientri'];
+let ch, isHost, stream, view, G, order = [], peers = {}, me0, timer, sel, shown, spin, locked = true;
+
+// ---- Tài khoản Supabase ----
+(async () => {
+  try {
+    const user = (await sb.auth.getSession()).data.session?.user;
+    if (!user) throw 0;
+    const { data } = await sb.from('user_profiles').select('display_name,avatar_url').eq('user_id', user.id).maybeSingle();
+    let av = data?.avatar_url || '';
+    if (av && !/^(https?:|data:)/.test(av)) av = (await sb.storage.from('user-assets').createSignedUrl(av, 21600)).data?.signedUrl || '';
+    me0 = { name: data?.display_name || user.email.split('@')[0], av };
+    $('#me').replaceChildren(face(me0), el('div', me0.name));
+  } catch (e) { $('#me').textContent = 'Bạn cần đăng nhập ở trang chủ trước nhé.'; }
+})();
 
 // ---- Phòng ----
 const send = (to, o) => ch.send({ type: 'broadcast', event: 'm', payload: { to, from: ID, ...o } });
 async function enter(host) {
-  const name = $('#name').value.trim(), code = host ? String(1000 + Math.random() * 9000 | 0) : $('#code').value.trim();
-  if (!name || !/^\d{4}$/.test(code)) return $('#note').textContent = 'Nhập tên, và mã 4 số nếu vào phòng.';
+  const code = host ? String(1000 + Math.random() * 9000 | 0) : $('#code').value.trim();
+  if (!me0) return $('#note').textContent = 'Chưa có tài khoản, hãy đăng nhập.';
+  if (!/^\d{4}$/.test(code)) return $('#note').textContent = 'Nhập mã phòng 4 số.';
   if (!window.sb) return $('#note').textContent = 'Chưa kết nối được Supabase (kiểm tra supabase-config.js).';
   if (ch) return;
   isHost = host;
@@ -65,7 +100,7 @@ async function enter(host) {
   const mine = ch;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { stream = null; }
   $('#room').textContent = 'Phòng ' + code;
-  $('#mic').textContent = stream ? 'Tắt mic' : 'Không có mic';
+  locked = true;
   ch.on('presence', { event: 'sync' }, sync)
     .on('broadcast', { event: 'm' }, ({ payload: m }) => {
       if (m.to !== ID) return;
@@ -73,11 +108,12 @@ async function enter(host) {
       else if (m.act && isHost) act(m.from, m.act);
       else if (m.rtc) rtc(m.from, m.rtc);
     })
-    .subscribe(s => { if (s === 'SUBSCRIBED') mine.track({ name, host, t: Date.now() }); });
+    .subscribe(s => { if (s === 'SUBSCRIBED') mine.track({ ...me0, host, t: Date.now() }); });
   $('#note').textContent = 'Đang kết nối…';
   setTimeout(() => { if (ch === mine && !view) leave('Không thấy phòng này.'); }, 7000);
 }
 function leave(msg) {
+  clearTimeout(timer); clearInterval(spin); shown = sel = null; $('#ov').hidden = true; document.body.className = '';
   if (ch) sb.removeChannel(ch);
   Object.values(peers).forEach(p => { p.pc.close(); p.audio.srcObject = null; });
   stream?.getTracks().forEach(t => t.stop());
@@ -134,16 +170,56 @@ function talk() {
 
 // ---- Luật chơi (chạy trên máy chủ phòng) ----
 const alive = () => G.p.filter(x => x.alive);
-const kill = id => { G.p.find(x => x.id === id).alive = false; };
-const nameOf = id => G.p.find(x => x.id === id)?.name;
-const actors = () => alive().filter(x => G.phase === 'night' ? ['soi', 'tientri', 'baove'].includes(x.role) : G.phase === 'witch' ? x.role === 'phuthuy' : G.phase === 'vote');
+const find = id => G.p.find(x => x.id === id);
+const later = ms => { clearTimeout(timer); timer = setTimeout(() => { if (G) { next(); push(); } }, ms); };
+function actors() {
+  if (G.phase === 'vote') return alive();
+  const a = alive().filter(x => x.role === G.phase && NIGHT.includes(G.phase));
+  return G.phase === 'phuthuy' && !G.poison && !(G.save && G.victim) ? [] : a;
+}
 function targets(me) {
-  if (!actors().includes(me) || (G.phase === 'night' && me.role !== 'soi' && G.picks[me.id])) return [];
-  if (G.phase === 'witch') return G.poison ? alive().filter(x => x !== me) : [];
-  return alive().filter(x => G.phase === 'vote' ? x !== me : me.role === 'soi' ? x.role !== 'soi' : me.role === 'tientri' ? x !== me : x.id !== G.last);
+  if (!actors().includes(me) || (G.phase !== 'soi' && G.phase !== 'vote' && G.picks[me.id])) return [];
+  if (G.phase === 'phuthuy') return G.mode === 'poison' ? alive().filter(x => x !== me) : [];
+  return alive().filter(x => G.phase === 'vote' && G.tie && !G.tie.includes(x.id) ? false : G.phase === 'soi' ? x.role !== 'soi' : G.phase === 'baove' ? x.id !== G.last : x !== me);
+}
+function go(ph) {
+  clearTimeout(timer);
+  G.phase = ph; G.picks = {}; G.mode = null; G.step++;
+  if (ph === 'deal') return later(9000);
+  if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(4000); }
+  if (ph === 'dawn' || ph === 'exec') return later(5500);
+  if (NIGHT.includes(ph)) {
+    if (!G.p.some(x => x.role === ph)) return next();
+    if (!actors().length) later(5000); // vẫn chờ để không lộ vai đã chết
+  }
+}
+function next() {
+  const ph = G.phase, i = NIGHT.indexOf(ph);
+  if (ph === 'deal') go('sleep');
+  else if (ph === 'sleep') go(NIGHT[0]);
+  else if (i >= 0) {
+    if (ph === 'soi') { const t = most(alive().filter(x => x.role === 'soi').map(x => G.picks[x.id])); G.victim = t[Math.random() * t.length | 0] || null; }
+    if (ph === 'baove') G.last = G.guard = Object.values(G.picks)[0] || null;
+    if (i < 3) go(NIGHT[i + 1]); else dawn();
+  } else if (ph === 'vote') {
+    const t = most(alive().map(x => G.picks[x.id]));
+    if (t.length > 1 && !G.tie) { G.tie = t; G.msg = 'Hoà phiếu, bầu lại giữa những người hoà.'; return go('vote'); }
+    G.out = t.length === 1 ? t : [];
+    G.msg = '';
+    G.out.forEach(id => find(id).alive = false);
+    go('exec');
+  } else if (ph === 'dawn' || ph === 'exec') { if (!win()) go(ph === 'dawn' ? 'vote' : 'sleep'); }
+}
+function dawn() {
+  const dead = new Set();
+  if (G.victim && G.victim !== G.guard && !G.saved) dead.add(G.victim);
+  if (G.killed) dead.add(G.killed);
+  G.out = [...dead];
+  G.out.forEach(id => find(id).alive = false);
+  go('dawn');
 }
 function hostSync(seats) {
-  if (!G || G.phase === 'lobby') G = { phase: 'lobby', msg: '', picks: {}, seen: {}, p: seats.map(s => ({ id: s.id, name: s.name, alive: true })) };
+  if (!G || G.phase === 'lobby') G = { phase: 'lobby', step: 0, msg: '', picks: {}, seen: {}, out: [], p: seats.map(s => ({ id: s.id, name: s.name, av: s.av, alive: true })) };
   else if (G.phase !== 'end') {
     G.p.forEach(x => { if (x.alive && !seats.some(s => s.id === x.id)) { x.alive = false; G.msg = x.name + ' đã thoát.'; } });
     if (!win()) advance();
@@ -153,19 +229,21 @@ function hostSync(seats) {
 function start() {
   const n = G.p.length;
   if (n < 4) return;
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const roles = ['soi', 'tientri', 'baove', ...(n >= 6 ? ['soi', 'phuthuy'] : [])];
   while (roles.length < n) roles.push('dan');
-  roles.sort(() => Math.random() - .5);
-  G.p.forEach((x, i) => { x.role = roles[i]; x.alive = true; });
-  Object.assign(G, { day: 0, save: true, poison: true, last: null, seen: {}, msg: '' });
-  night();
+  shuffle(roles);
+  const nums = shuffle(G.p.map((_, i) => i + 1));
+  G.p.forEach((x, i) => Object.assign(x, { role: roles[i], num: nums[i], alive: true }));
+  Object.assign(G, { day: 0, save: true, poison: true, last: null, seen: {} });
+  go('deal');
 }
-function night() { G.phase = 'night'; G.day++; G.picks = {}; }
 function win() {
   const a = alive(), w = a.filter(x => x.role === 'soi').length;
   if (w && w < a.length - w) return false;
-  G.phase = 'end';
-  G.msg += w ? ' Sói thắng!' : ' Dân làng thắng!';
+  clearTimeout(timer);
+  G.phase = 'end'; G.step++;
+  G.msg = w ? 'Sói thắng!' : 'Dân làng thắng!';
   return true;
 }
 function most(list) {
@@ -174,85 +252,64 @@ function most(list) {
   const m = Math.max(0, ...Object.values(c));
   return Object.keys(c).filter(k => c[k] === m);
 }
-function next() {
-  const picks = role => alive().filter(x => x.role === role).map(x => G.picks[x.id]);
-  if (G.phase === 'night') {
-    const t = most(picks('soi'));
-    G.victim = t[Math.random() * t.length | 0] || null;
-    G.last = picks('baove')[0] || null;
-    G.picks = {};
-    if (alive().some(x => x.role === 'phuthuy')) G.phase = 'witch'; else dawn();
-  } else if (G.phase === 'witch') dawn();
-  else if (G.phase === 'day') { G.phase = 'vote'; G.picks = {}; }
-  else if (G.phase === 'vote') {
-    const t = most(alive().map(x => G.picks[x.id]));
-    if (t.length === 1) { kill(t[0]); G.msg = nameOf(t[0]) + ' bị dân làng treo cổ.'; }
-    else G.msg = 'Không đủ phiếu, không ai bị treo.';
-    if (!win()) night();
-  }
-}
-function dawn() {
-  const pick = Object.values(G.picks)[0], dead = new Set();
-  if (G.victim && G.victim !== G.last) dead.add(G.victim);
-  if (pick === 'save') { G.save = false; dead.delete(G.victim); }
-  else if (pick && pick !== 'skip') { G.poison = false; dead.add(pick); }
-  dead.forEach(kill);
-  G.msg = dead.size ? `Đêm qua ${[...dead].map(nameOf).join(', ')} đã chết.` : 'Đêm qua bình yên.';
-  G.phase = 'day'; G.picks = {};
-  win();
-}
-// Đủ người chọn thì tự qua bước
 function advance() {
+  if (G.phase !== 'vote' && !NIGHT.includes(G.phase)) return;
   const a = actors();
-  if (a.length && a.every(x => G.picks[x.id])) next();
+  if (!a.length) later(4000);
+  else if (a.every(x => G.picks[x.id])) G.phase === 'tientri' ? later(4000) : next();
 }
 function act(from, a) {
-  const me = G?.p.find(x => x.id === from);
+  const me = G && find(from);
   if (!me) return;
-  if (a.k === 'start') { if (from === ID && G.phase === 'lobby') start(); }
-  else if (a.k === 'next') { if (from === ID) next(); }
-  else if (a.k === 'again') { if (from === ID) { G = null; return hostSync(order.slice(0, 8)); } }
+  if (a.k === 'start') { if (from !== ID || G.phase !== 'lobby') return; start(); }
+  else if (a.k === 'again') { if (from !== ID) return; G = null; return hostSync(order.slice(0, 8)); }
+  else if (a.k === 'poison') { if (G.phase !== 'phuthuy' || !actors().includes(me) || !G.poison) return; G.mode = 'poison'; }
   else if (a.k === 'skip' || a.k === 'save') {
-    if (!actors().includes(me) || G.phase === 'night' || (a.k === 'save' && !(G.phase === 'witch' && G.save && G.victim))) return;
-    G.picks[from] = a.k;
+    if (!actors().includes(me) || (G.phase !== 'vote' && G.phase !== 'phuthuy') || (a.k === 'save' && !(G.phase === 'phuthuy' && G.save && G.victim))) return;
+    if (a.k === 'save') { G.saved = true; G.save = false; } else G.picks[from] = a.k;
     advance();
   } else {
     const t = targets(me).find(x => x.id === a.t);
     if (!t) return;
-    G.picks[from] = t.id;
-    if (G.phase === 'night' && me.role === 'tientri') G.seen[from] = `${t.name} ${t.role === 'soi' ? 'là Sói' : 'không phải Sói'}.`;
+    if (G.phase === 'phuthuy') { G.killed = t.id; G.poison = false; G.mode = null; }
+    else G.picks[from] = t.id;
+    if (G.phase === 'tientri') G.seen[from] = `${t.name} ${t.role === 'soi' ? 'là Sói' : 'không phải Sói'}.`;
     advance();
   }
   push();
 }
 function viewFor(id) {
-  const me = G.p.find(x => x.id === id) || { id, alive: false };
-  const ph = G.phase, playing = ph !== 'lobby' && ph !== 'end', dark = ph === 'night' || ph === 'witch', wolf = me.role === 'soi';
-  const talkTo = !playing ? order.slice(0, 8) : !me.alive ? [] : dark ? (wolf ? alive().filter(x => x.role === 'soi') : []) : order.slice(0, 8);
-  const mine = actors().includes(me), btns = [];
+  const me = find(id) || { id, alive: false }, ph = G.phase, wolf = me.role === 'soi', mine = actors().includes(me), btns = [];
+  const open = ph === 'end' || (me.alive && ['dawn', 'vote', 'exec'].includes(ph));
   let ask = '';
-  if (mine && ph === 'night') ask = wolf ? 'Chọn người để cắn.' : me.role === 'tientri' ? 'Chọn người để soi.' : 'Chọn người để bảo vệ.';
-  if (mine && ph === 'witch') {
-    ask = (G.victim ? `Sói cắn ${nameOf(G.victim)}. ` : '') + (G.poison ? 'Cứu, chạm vào một người để đầu độc, hoặc bỏ qua.' : 'Cứu hoặc bỏ qua.');
-    if (G.save && G.victim) btns.push(['save', 'Cứu']);
-    btns.push(['skip', 'Bỏ qua']);
+  if (ph === 'soi') ask = mine ? 'Bạn là Sói: cùng đồng đội chọn một người để cắn.' : 'Sói đang thức…';
+  if (ph === 'tientri') ask = mine ? 'Bạn là Tiên tri: chọn một người để soi xem có phải Sói không.' : 'Tiên tri đang thức…';
+  if (ph === 'baove') ask = mine ? 'Bạn là Bảo vệ: chọn một người để che chở (không trùng đêm trước).' : 'Bảo vệ đang thức…';
+  if (ph === 'phuthuy') {
+    ask = 'Phù thủy đang thức…';
+    if (mine) {
+      ask = (G.victim && (G.save || G.saved) ? `Sói cắn ${find(G.victim).name}${G.saved ? ' (đã cứu)' : ''}. ` : '') + 'Bạn có lọ cứu và lọ độc, mỗi lọ dùng một lần trong cả ván.' + (G.mode ? ' Chạm vào người bạn muốn tiêu diệt.' : '');
+      if (G.save && G.victim) btns.push(['save', '💚 Lọ cứu']);
+      if (G.poison) btns.push(['poison', '☠️ Lọ độc']);
+      btns.push(['skip', 'Xong lượt']);
+    }
   }
-  if (mine && ph === 'vote') { ask = 'Chọn người bạn muốn treo cổ.'; btns.push(['skip', 'Phiếu trắng']); }
-  if (id === ID) {
-    if (ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
-    else if (ph === 'end') btns.push(['again', 'Chơi lại']);
-    else btns.push(['next', ph === 'day' ? 'Bỏ phiếu' : 'Qua bước tiếp']);
-  }
+  if (ph === 'vote') { ask = mine ? 'Thảo luận, rồi chạm vào một người để bình chọn.' : ''; if (mine) btns.push(['skip', 'Phiếu trắng']); }
+  if (id === ID && ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
+  if (id === ID && ph === 'end') btns.push(['again', 'Chơi lại']);
   const can = targets(me).map(x => x.id);
+  const card = x => ({ id: x.id, name: x.name, av: x.av, num: x.num, alive: x.alive, role: x.role && ROLE[x.role], wolf: x.role === 'soi' });
   return {
-    day: ph === 'day' || ph === 'vote', ask, btns, talk: talkTo.map(x => x.id).filter(x => x !== id),
-    title: { lobby: `Đang chờ (${G.p.length}/8)`, night: `Đêm ${G.day}`, witch: `Đêm ${G.day}`, day: `Ngày ${G.day}: thảo luận`, vote: 'Bỏ phiếu', end: 'Hết ván' }[ph],
-    info: [me.role && `Bạn là ${ROLE[me.role]}.`, G.msg, G.seen[id]].filter(Boolean).join(' '),
-    hear: !talkTo.length ? 'Mic đang bị khóa' : dark && playing ? 'Chỉ Sói nghe bạn' : 'Mọi người nghe bạn',
+    phase: ph, step: G.step, day: ['dawn', 'vote', 'exec'].includes(ph), ask, btns,
+    talk: open ? order.slice(0, 8).map(x => x.id).filter(x => x !== id) : [],
+    title: { lobby: `Phòng chờ (${G.p.length}/8)`, deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', end: G.msg }[ph] || `Đêm ${G.day}`,
+    info: [me.role && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id]].filter(Boolean).join(' '),
+    me: me.num,
+    out: ph === 'dawn' || ph === 'exec' ? G.out.map(i => card(find(i))) : [],
     players: G.p.map(x => {
       const show = ph === 'end' || x.id === id || (wolf && x.role === 'soi');
-      const vote = (ph === 'vote' || (wolf && ph === 'night' && x.role === 'soi')) && G.picks[x.id];
-      return { id: x.id, name: x.name, alive: x.alive, can: can.includes(x.id), tag: [show && ROLE[x.role], vote && '➜ ' + (nameOf(vote) || 'trắng')].filter(Boolean).join(' ') };
+      const c = card(x), n = Object.values(G.picks).filter(v => v === x.id).length;
+      return { ...c, role: show ? c.role : '', red: wolf && c.wolf, wolf: false, can: can.includes(x.id), votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
     })
   };
 }
@@ -266,28 +323,90 @@ function push() {
 // ---- Giao diện ----
 const doAct = a => isHost ? act(ID, a) : send(order[0].id, { act: a });
 const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text, ...props });
+const face = p => p.av ? el('img', '', { className: 'av', src: p.av, alt: '' }) : el('span', (p.name || '?')[0].toUpperCase(), { className: 'av' });
+function card(p, tag = 'div') {
+  const c = el(tag, '', { className: 'card' });
+  c.append(face(p), el('b', (p.num ? p.num + '. ' : '') + p.name, { className: p.red ? 'red' : '' }), el('small', [p.role, p.votes && p.votes + ' phiếu'].filter(Boolean).join(', ')));
+  return c;
+}
+function overlay() {
+  const key = view.phase + view.step;
+  if (key === shown) return;
+  shown = key; clearInterval(spin);
+  const o = $('#ov');
+  o.className = ''; o.replaceChildren();
+  o.hidden = !['deal', 'sleep', 'dawn', 'exec'].includes(view.phase);
+  if (view.phase === 'sleep') o.append(el('h2', '🌙 Mọi người đi ngủ'), el('p', 'Mic đã tắt. Chờ đến lượt của bạn.'));
+  if (view.phase === 'deal') {
+    const n = el('div', '', { className: 'num' });
+    o.append(el('h2', 'Đang bốc số'), n);
+    let t = 0;
+    spin = setInterval(() => {
+      n.textContent = 1 + Math.random() * view.players.length | 0;
+      if (++t < 35) return;
+      clearInterval(spin);
+      const list = el('div', '', { className: 'list' });
+      list.append(...view.players.map((_, i) => el('p', i + 1 === view.me ? `${i + 1}: ${view.players.find(p => p.num === i + 1).role} (bạn)` : `${i + 1}: ?`, { className: i + 1 === view.me ? 'me' : '' })));
+      o.replaceChildren(el('h2', `Số của bạn là ${view.me}`), list);
+    }, 90);
+  }
+  if (view.phase === 'dawn') {
+    o.append(el('h2', view.out.length ? 'Trời sáng, có người đã chết' : 'Trời sáng, đêm qua bình yên'));
+    view.out.forEach(p => {
+      const c = card(p);
+      c.className = 'card big';
+      c.querySelector('small').textContent = '💀 Bị giết trong đêm';
+      const av = c.querySelector('.av'), paw = el('span', '', { className: 'paw' });
+      av.replaceWith(paw);
+      paw.append(av, el('i'), el('i'), el('i'), el('em', '🐺'));
+      o.append(c);
+    });
+    if (view.out.length) o.className = 'shake';
+  }
+  if (view.phase === 'exec') {
+    const p = view.out[0];
+    if (!p) return o.append(el('h2', 'Không đủ phiếu, không ai bị giết'));
+    const c = card({ ...p, role: '' });
+    c.className = 'card big';
+    o.append(c, el('h2', `${p.name} là ${p.role}`), el('h2', p.wolf ? '⚔️ Đã giết được 1 Sói!' : ''));
+  }
+}
 function render() {
   $('#home').hidden = true; $('#game').hidden = false;
   document.body.className = view.day ? 'day' : '';
-  $('#ring').replaceChildren(el('div', view.title, { className: 'mid' }), ...view.players.map((p, i) => {
-    const b = el('button', p.name, { className: `seat${p.can ? ' pick' : ''}${p.alive ? '' : ' dead'}`, onclick: () => p.can && doAct({ t: p.id }) });
-    b.style.setProperty('--a', i * 360 / view.players.length + 'deg');
-    b.append(el('small', p.tag));
-    return b;
-  }));
+  // mic: khóa ban đêm, tự mở lại khi tới lượt nói
+  const t = stream?.getAudioTracks()[0], lock = !view.talk.length;
+  if (t && lock !== locked) { t.enabled = !lock; locked = lock; }
+  $('#mic').hidden = ['lobby', 'deal'].includes(view.phase);
+  micText();
+  $('#hear').textContent = lock ? 'Mic đang khóa' : '';
+  $('#title').textContent = view.title;
   $('#info').textContent = view.info;
   $('#ask').textContent = view.ask;
-  $('#hear').textContent = view.hear;
-  $('#btns').replaceChildren(...view.btns.map(([k, label]) => el('button', label, { onclick: () => doAct({ k }) })));
+  if (!view.players.some(p => p.id === sel && p.can)) sel = null;
+  $('#ring').replaceChildren(...view.players.map(p => {
+    const b = card(p, 'button');
+    b.className = `card${p.can ? ' can' : ''}${sel === p.id ? ' sel' : ''}${p.alive ? '' : ' dead'}`;
+    b.onclick = () => { if (!p.can) return; if (view.phase !== 'vote') return doAct({ t: p.id }); sel = p.id; render(); };
+    return b;
+  }));
+  const btns = view.btns.map(([k, label]) => el('button', label, { onclick: () => doAct({ k }) }));
+  const pick = view.players.find(p => p.id === sel);
+  if (pick) btns.unshift(el('button', '🗳️ Bình chọn ' + pick.name, { onclick: () => { sel = null; doAct({ t: pick.id }); } }));
+  $('#btns').replaceChildren(...btns);
+  overlay();
+}
+function micText() {
+  const t = stream?.getAudioTracks()[0];
+  $('#mic').textContent = !t ? 'Không có mic' : t.enabled ? 'Tắt mic' : 'Bật mic';
 }
 $('#create').onclick = () => enter(true);
-$('#join').onclick = () => enter(false);
+$('#join').onclick = () => $('#codebox').hidden = false;
+$('#go').onclick = () => enter(false);
 $('#quit').onclick = () => leave();
 $('#mic').onclick = () => {
   const t = stream?.getAudioTracks()[0];
-  if (!t) return;
-  t.enabled = !t.enabled;
-  $('#mic').textContent = t.enabled ? 'Tắt mic' : 'Bật mic';
+  if (t && !locked) { t.enabled = !t.enabled; micText(); }
 };
 </script>
 </body>
