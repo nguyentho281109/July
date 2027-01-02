@@ -147,6 +147,13 @@ button:focus-visible{outline:3px solid var(--ink)}
 #jb.duel .wrap{grid-template-areas:none}#jb.duel .play{grid-area:auto}
 }`;
 document.head.append(css);
+// Khối bóng và lấp lánh
+css.textContent += `
+#jb .c.on,#jb .mini i.on,#jb .jb-drag i.on{position:relative}
+#jb i.on::after,#jb .c.on::after{content:"✦";position:absolute;top:0;right:1px;font-size:11px;line-height:1;color:#fff;text-shadow:0 0 4px #fff8;opacity:0;animation:jbTwinkle 1.8s ease-in-out infinite}
+#jb .on:nth-child(3n)::after{animation-delay:.6s}#jb .on:nth-child(3n+1)::after{animation-delay:1.2s;top:auto;right:auto;bottom:2px;left:2px}
+@keyframes jbTwinkle{50%{opacity:.65;scale:1.15;rotate:90deg}}
+@media(prefers-reduced-motion:reduce){#jb .on::after{animation:none}}`;
 
 const dlg = document.createElement('main');
 dlg.id = 'jb';
@@ -259,7 +266,7 @@ function explode() {
     dlg.classList.add('jb-noir');
     ['--bg', '--board', '--cell', '--accent', '--ink'].forEach((v, k) => document.documentElement.style.setProperty(v, ['#050505', '#1c1c1c', '#363636', '#777777', '#f4f4f4'][k]));
   }, 700);
-  word(`${g.next - 500}!`, 'Bùng nổ');
+  word(`${g.next - 1500}!`, 'Bùng nổ');
   startParty();
   [880, 660, 440, 220, 110].forEach((f, i) => tone(f, i * .12, .6, 'sawtooth', .12, f / 2));
   if (calm.matches) return;
@@ -292,10 +299,12 @@ function glitch() {
   }
 }
 function milestone() {
-  // Các mốc: 1000, 1500, 2000, 2500...
-  if (g.noted && !g.next) for (g.next = 1500; g.next <= g.score;) g.next += 500;
+  // Các mốc: 1000, 2500, 4000, 5500...
+  if (g.noted && !g.next) for (g.next = 2500; g.next <= g.score;) g.next += 1500;
+  // ván lưu theo mốc cũ thì đưa về đúng mốc mới
+  if (g.next) g.next = 1000 + Math.ceil((g.next - 1000) / 1500) * 1500;
   if (g.score < (g.next || 1000)) return;
-  for (g.next ||= 1000; g.next <= g.score;) g.next += 500;
+  for (g.next ||= 1000; g.next <= g.score;) g.next += 1500;
   g.noted = true;
   explode();
   if (calm.matches) return;
@@ -691,6 +700,7 @@ function draw() {
     el.className = v === null ? 'c' : 'c on';
     el.style.background = v === null ? '' : COLORS[v];
     el.style.opacity = '';
+    el.style.color = v === null ? '' : COLORS[v];
   });
   q('.score').textContent = g.score;
   tray.replaceChildren(...g.pieces.map((p, i) => {
@@ -715,7 +725,7 @@ function shape(p, cls, size) {
   for (const v of SHAPES[p.s].join('')) {
     const i = document.createElement('i');
     if (size) i.style.height = size + 'px';
-    if (v === '1') { i.style.background = COLORS[p.c]; i.className = 'on'; }
+    if (v === '1') { i.style.background = i.style.color = COLORS[p.c]; i.className = 'on'; }
     if (p.type) {
       i.style.background = p.type === 'bomb' ? '#2b2b35' : 'conic-gradient(#ff3b3b,#ff9500,#ffd60a,#34c759,#0a84ff,#af52de,#ff3b3b)';
       i.textContent = p.type === 'bomb' ? '💣' : '';
@@ -806,11 +816,6 @@ function place(i, r, c) {
   g.pieces[i] = null;
   const done = g.pieces.every(x => !x); // vừa xếp hết cả bộ hình
   if (done || clean) g.pieces = deal(g.board); // xếp hết bộ hoặc dọn sạch bàn thì phát khối mới
-  const stuck = !duel?.on && isOver(); // không còn khối nào đặt được
-  if (stuck) {
-    g.pieces = deal(g.board); // phát bộ mới để chơi tiếp
-    q('.sub').textContent += '  Đổi bộ khối mới!';
-  }
   draw();
   const lucky = done && Math.random() < .2; // khoảng 2 trong 10 lần mới có Good job
   effects(placed, gone, n, bonus, clean, lucky, p.type);
@@ -821,7 +826,7 @@ function place(i, r, c) {
   sfx.place();
   if (n || clean) setTheme(theme + 1); // ghi điểm thưởng hoặc dọn sạch thì đổi màu
   if (n || p.type) sfx.clear(n, clean, p.type);
-  if (isOver()) sfx.over();
+  if (isOver()) { sfx.over(); endNoir(); } // thua thì tắt luôn hiệu ứng đạt điểm
   push();
   if (!duel?.on) try { isOver() ? localStorage.removeItem(key()) : localStorage.setItem(key(), JSON.stringify(g)); } catch (e) {}
   clearTimeout(timer);
@@ -929,7 +934,7 @@ async function start() {
   q('.who').textContent = playerName();
   let old = null;
   try { old = JSON.parse(localStorage.getItem(key())); } catch (e) {}
-  if (old?.board) { g = old; if (isOver()) g.pieces = deal(g.board); draw(); save(); } else newGame();
+  if (old?.board) { g = old; draw(); save(); } else newGame();
   board();
   showMe();
 }
