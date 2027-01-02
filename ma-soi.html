@@ -348,16 +348,16 @@ const hunter = () => !G.shot && G.p.some(x => x.role === 'thosan' && !x.alive &&
 function go(ph) {
   clearTimeout(timer);
   G.phase = ph; G.picks = {}; G.mode = null; G.step++;
-  if (ph === 'hush') return later(3000);
-  if (ph === 'story') return later(14000);
+  if (ph === 'hush') return later(4500);
+  if (ph === 'story') return later(20000);
   if (ph === 'deal') return later(9000 + G.p.length * 700);
-  if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(4000); }
-  if (['dawn', 'exec', 'shot'].includes(ph)) return later(5500);
+  if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(8000); }
+  if (['dawn', 'exec', 'shot'].includes(ph)) return later(ph === 'dawn' ? 12000 : 8000);
   if (ph === 'thosan') return later(30000);
   if (ph === 'vote') { G.ends = Date.now() + opt.vote; return later(opt.vote); }
   if (NIGHT.includes(ph)) {
     if (!G.p.some(x => x.role === ph) || (ph === 'cupid' && G.day > 1)) return next();
-    if (!actors().length) later(2000); // vẫn chờ để không lộ vai đã chết
+    if (!actors().length) later(7000); // vẫn chờ để không lộ vai đã chết
   }
 }
 function next() {
@@ -425,7 +425,7 @@ function win() {
   G.phase = 'end'; G.step++;
   G.winner = lovers ? 'love' : w ? 'soi' : 'dan';
   G.msg = lovers ? 'Cặp đôi thắng!' : w ? 'Sói thắng!' : 'Dân làng thắng!';
-  timer = setTimeout(() => { if (G?.phase === 'end') act(ID, { k: 'again' }); }, 10000);
+  timer = setTimeout(() => { if (G?.phase === 'end') act(ID, { k: 'again' }); }, 15000);
   return true;
 }
 function most(list) {
@@ -437,8 +437,8 @@ function most(list) {
 function advance() {
   if (G.phase !== 'vote' && G.phase !== 'thosan' && !NIGHT.includes(G.phase)) return;
   const a = actors();
-  if (!a.length) later(2000);
-  else if (a.every(x => G.picks[x.id])) next();
+  if (!a.length) later(6000);
+  else if (a.every(x => G.picks[x.id])) later(3000); // chờ để đọc kết quả
 }
 let noteId = 0;
 const tell = (id, text) => (G.note ||= {})[id] = { n: ++noteId, text };
@@ -450,7 +450,7 @@ function act(from, a) {
   else if (a.k === 'again') { if (from !== ID || G.phase !== 'end') return; clearTimeout(timer); G.phase = 'lobby'; return hostSync(order.slice(0, order[0].size || 20)); }
   else if (a.k === 'poison') { if (G.phase !== 'phuthuy' || !actors().includes(me) || !G.poison) return; G.mode = 'poison'; tell(from, '☠️ Đã lấy lọ độc, chạm vào một người.'); }
   else if (a.k === 'skip' || a.k === 'save') {
-    if (!actors().includes(me) || !['vote', 'thosan', ...NIGHT].includes(G.phase) || (a.k === 'save' && !(G.phase === 'phuthuy' && G.save && G.victim))) return;
+    if ((G.picks[from] && G.phase !== 'vote' && G.phase !== 'soi') || !actors().includes(me) || !['vote', 'thosan', ...NIGHT].includes(G.phase) || (a.k === 'save' && !(G.phase === 'phuthuy' && G.save && G.victim))) return;
     if (a.k === 'save') { G.saved = true; G.save = false; G.picks[from] = 'save'; tell(from, `💚 Bạn đã cứu ${find(G.victim).name}.`); }
     else { G.picks[from] = a.k; tell(from, G.phase === 'vote' ? '🗳️ Bạn đã bỏ phiếu trắng.' : '✅ Bạn đã xong lượt.'); }
     advance();
@@ -492,6 +492,7 @@ function viewFor(id, watch) {
   if (ph === 'vote') { ask = !mine ? '👻 Bạn đã chết: vẫn nghe được, không nói và không bỏ phiếu.' : G.picks[id] ? '✅ Đã bỏ phiếu. Chạm người khác để đổi.' : '👆 Chạm vào người bạn muốn loại.'; if (mine) btns.push(['skip', 'Phiếu trắng']); }
   if (id === ID && ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
   if (id === ID && ph === 'end') btns.push(['again', 'Chơi lại']);
+  if (G.picks[id] && ph !== 'soi' && ph !== 'vote') btns.length = 0;
   const can = targets(me).map(x => x.id);
   const card = x => ({ id: x.id, uid: x.uid, name: x.name, av: x.av, num: x.num, alive: x.alive, role: x.role && ROLE[x.role], wolf: x.role === 'soi' });
   return {
@@ -561,7 +562,6 @@ function effects() {
   if (key !== turnKey) {
     turnKey = key;
     SOUND[view.phase]?.();
-    if (view.phase === 'dawn' && view.out.length) SOUND.kill();
     if (NIGHT.includes(view.phase) && (view.btns.length || view.players.some(p => p.can))) { SOUND.turn(); }
   }
   if (view.note && view.note.n !== lastNote) { lastNote = view.note.n; SOUND.skill(); toast(view.note.text); }
@@ -608,14 +608,15 @@ function overlay() {
   const notice = { baove: '🛡️ Bảo vệ thức dậy', soi: '🐺 Sói thức dậy', phuthuy: '🧪 Phù thủy thức dậy', tientri: '🔮 Tiên tri thức dậy', vote: '🗳️ Đến giờ bình chọn', cupid: '💘 Thần tình yêu thức dậy', thosan: '🏹 Thợ săn giương súng' }[view.phase];
   if (notice) {
     const mine = view.players.some(p => p.can) || view.btns.length;
-    o.append(el('h2', notice), el('p', view.phase === 'vote' ? 'Mic đã mở cho người còn sống.' : mine ? 'Đến lượt bạn!' : 'Bạn hãy nhắm mắt chờ.'));
-    ovTimer = setTimeout(() => o.hidden = true, 1200);
+    const how = { cupid: 'Chọn 2 người thành một cặp đôi. Một người chết, người kia chết theo.', baove: 'Chọn một người để che chở khỏi Sói đêm nay.', soi: 'Các Sói cùng chọn một người để cắn.', phuthuy: 'Dùng lọ cứu, lọ độc, hoặc bỏ qua.', tientri: 'Chọn một người để xem có phải Sói không.', vote: 'Cùng bàn luận, rồi chạm vào người bạn nghi là Sói.', thosan: 'Thợ săn đã chết, được bắn theo một người.' }[view.phase];
+    o.append(el('h2', notice), el('p', how), el('p', view.phase === 'vote' ? 'Mic đã mở cho người còn sống.' : mine ? 'Đến lượt bạn!' : 'Bạn hãy nhắm mắt chờ.'));
+    ovTimer = setTimeout(() => o.hidden = true, 4500);
   }
   if (view.phase === 'end') {
     const list = el('div', '', { className: 'list' });
     list.append(...view.players.map(p => { const row = el('p', `${p.num}. ${p.name}`); row.append(adminTag(p.uid), `: ${p.role}${p.alive ? '' : ' 💀'}`); return row; }));
     o.className = 'win';
-    o.append(el('div', view.winner === 'love' ? '💘' : view.winner === 'soi' ? '🐺' : '🏡', { className: 'trophy' }), el('h2', view.winner === 'love' ? '💘 Cặp đôi chiến thắng!' : view.winner === 'soi' ? '🐺 Phe Sói thắng!' : '🌕 Phe Dân làng thắng!'), el('p', view.won ? '🏆 Bạn đã chiến thắng!' : '💀 Bạn đã thua.'), list, el('p', 'Cả phòng tự về phòng chờ sau 10 giây…'));
+    o.append(el('div', view.winner === 'love' ? '💘' : view.winner === 'soi' ? '🐺' : '🏡', { className: 'trophy' }), el('h2', view.winner === 'love' ? '💘 Cặp đôi chiến thắng!' : view.winner === 'soi' ? '🐺 Phe Sói thắng!' : '🌕 Phe Dân làng thắng!'), el('p', view.won ? '🏆 Bạn đã chiến thắng!' : '💀 Bạn đã thua.'), list, el('p', 'Cả phòng tự về phòng chờ sau 15 giây…'));
   }
   if (view.phase === 'hush') { o.className = 'hush'; o.append(el('h2', 'Im lặng'), el('p', 'Họ sẽ luôn nghe thấy bạn cho đến khi đêm tới…')); }
   if (view.phase === 'story') {
@@ -630,9 +631,9 @@ function overlay() {
       o.replaceChildren(box);
       if (++i === STORY.length) clearInterval(spin);
     };
-    show(); spin = setInterval(show, 3500);
+    show(); spin = setInterval(show, 5000);
   }
-  if (view.phase === 'sleep') o.append(el('h2', '🌙 Mọi người đi ngủ'), el('p', 'Mic đã tắt. Chờ đến lượt của bạn.'));
+  if (view.phase === 'sleep') o.append(el('h2', '🌙 Mọi người đi ngủ'), el('p', 'Mic đã tắt. Chờ đến lượt của bạn.'), el('p', 'Thứ tự: Thần tình yêu (đêm đầu) → Bảo vệ → Sói → Phù thủy → Tiên tri → Trời sáng → Bàn luận và bỏ phiếu.'));
   if (view.phase === 'deal') {
     const n = el('div', '', { className: 'num' });
     o.append(el('h2', 'Đang bốc số'), n);
@@ -650,8 +651,12 @@ function overlay() {
     o.replaceChildren(head, n);
   }
   if (view.phase === 'dawn') {
-    o.append(el('h2', view.out.length ? 'Trời sáng, có người đã chết' : 'Trời sáng, đêm qua bình yên'));
-    view.out.forEach(p => {
+    const dead = view.out;
+    o.append(el('div', '☀️', { className: 'trophy' }), el('h2', 'Trời đã sáng'), el('p', 'Mọi người thức dậy…'));
+    ovTimer = setTimeout(() => {
+      o.replaceChildren();
+    o.append(el('h2', dead.length ? 'Trời sáng, có người đã chết' : 'Trời sáng, đêm qua bình yên'));
+    dead.forEach(p => {
       const c = card(p);
       c.className = 'card big';
       c.querySelector('small').textContent = '💀 Bị giết trong đêm';
@@ -660,7 +665,8 @@ function overlay() {
       paw.append(av, el('i'), el('i'), el('i'), el('em', '🐺'));
       o.append(c);
     });
-    if (view.out.length) o.className = 'shake';
+    if (dead.length) { o.className = 'shake'; SOUND.kill(); }
+    }, 4500);
   }
   if (view.phase === 'shot') {
     o.append(el('h2', view.out.length ? '🏹 Thợ săn đã nổ súng' : '🏹 Thợ săn không bắn'));
