@@ -1,49 +1,95 @@
 name: Build APK va Windows
 on: [push, workflow_dispatch]
-permissions:
-  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
+    env:
+      WEB_DIR: "."   # thư mục chứa index.html (tự chọn www nếu có)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
-      - uses: actions/setup-java@v4
+          node-version: 24
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install
-      - run: npx cap add android
-      - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Build APK
+        run: |
+          if [ -f www/index.html ]; then WEB_DIR=www; fi
+          D="$RUNNER_TEMP/apk"
+          mkdir -p "$D/www"
+          rsync -a --exclude .git --exclude .github --exclude node_modules --exclude dist \
+            --exclude '.env*' --exclude '*.sql' --exclude '*.exe' --exclude '*.apk' "$WEB_DIR/" "$D/www/"
+          cd "$D"
+          test -f www/index.html || { echo "Không thấy index.html, hãy sửa WEB_DIR"; exit 1; }
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/android@8
+          npm install -D @capacitor/cli@8
+          npx cap init July com.july.app --web-dir www
+          npx cap add android
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/></manifest>#' android/app/src/main/AndroidManifest.xml
+          if [ -f www/icon.png ]; then
+            mkdir assets && for n in icon-only icon-foreground icon-background; do cp www/icon.png assets/$n.png; done
+            npx --yes @capacitor/assets@3 generate --android
+          fi
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v6
         with:
-          name: Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: android-apk-beta
+          path: ${{ runner.temp }}/apk/android/app/build/outputs/apk/debug/app-debug.apk
+
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
       - run: npm install
-      - run: npm run win
-      - uses: actions/upload-artifact@v4
+      - run: npm run win -- --publish never --config.win.icon=www/icon.png
+      - uses: actions/upload-artifact@v6
         with:
           name: Windows-EXE
           path: dist/*.exe
-  release:
-    needs: [android, windows]
-    runs-on: ubuntu-latest
+
+  ios:
+    runs-on: macos-26
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          path: files
-          merge-multiple: true
-      - run: mv files/app-debug.apk files/July.apk
-      - run: gh release create "v${{ github.run_number }}" files/July.apk files/*.exe --repo "${{ github.repository }}" --title "July v${{ github.run_number }}" --notes "Ban tai ve" --latest
-        env:
-          GH_TOKEN: ${{ github.token }}
+          node-version: 24
+      - name: Build IPA (chưa ký)
+        run: |
+          WEB_DIR=.
+          if [ -f www/index.html ]; then WEB_DIR=www; fi
+          D="$RUNNER_TEMP/ios"
+          mkdir -p "$D/www"
+          rsync -a --exclude .git --exclude .github --exclude node_modules --exclude dist \
+            --exclude '.env*' --exclude '*.sql' --exclude '*.exe' --exclude '*.apk' "$WEB_DIR/" "$D/www/"
+          cd "$D"
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/ios@8
+          npm install -D @capacitor/cli@8
+          npx cap init July com.july.app --web-dir www
+          npx cap add ios
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'July cần micro để nói chuyện khi chơi Ma Sói.'" ios/App/App/Info.plist
+          if [ -f www/icon.png ]; then
+            mkdir assets && for n in icon-only icon-foreground icon-background; do cp www/icon.png assets/$n.png; done
+            npx --yes @capacitor/assets@3 generate --ios
+          fi
+          npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr July-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ios-ipa-unsigned
+          path: ${{ runner.temp }}/ios/July-unsigned.ipa
