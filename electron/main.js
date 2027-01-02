@@ -9,7 +9,7 @@ const HOME = `http://localhost:${PORT}/`;
 let win;
 
 function createWindow() {
-  win = new BrowserWindow({ title: 'July', width: 1280, height: 800, autoHideMenuBar: true, backgroundColor: '#09090b' });
+  win = new BrowserWindow({ title: 'July', width: 1280, height: 800, autoHideMenuBar: true, backgroundColor: '#000', webPreferences: { autoplayPolicy: 'no-user-gesture-required' } });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^(https?|mailto|tel):/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -23,11 +23,17 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
   app.whenReady().then(() => {
+    const root = path.join(__dirname, '..', 'www');
+    const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+      '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
     const server = http.createServer((req, res) => {
-      // Ứng dụng chỉ có một trang
-      fs.readFile(path.join(__dirname, '..', 'www', 'index.html'), (err, data) => {
-        res.writeHead(err ? 500 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(err ? 'Error' : data);
+      let file;
+      try { file = path.join(root, decodeURIComponent(new URL(req.url, HOME).pathname)); } catch { file = ''; }
+      if (file === path.join(root, path.sep)) file = path.join(root, 'index.html');
+      if (!file.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
+      fs.readFile(file, (err, data) => {
+        res.writeHead(err ? 404 : 200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+        res.end(err ? 'Not found' : data);
       });
     });
     server.on('error', () => app.quit());
