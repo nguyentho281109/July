@@ -254,6 +254,7 @@ async function enter(host) {
 }
 function leave(msg) {
   closeRoom();
+  stopVoice();
   clearTimeout(timer); clearInterval(spin); clearTimeout(ovTimer); clearInterval(clock); $('#ring').replaceChildren(); $('#btns').sig = ''; micSent = false; shown = sel = turnKey = lastNote = null; $('#toast').hidden = true; $('#ov').hidden = true; document.body.className = '';
   if (ch) sb.removeChannel(ch);
   Object.values(peers).forEach(p => { p.pc.close(); p.audio.srcObject = null; });
@@ -600,11 +601,42 @@ function scene(k) {
   }[k];
   return `<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#122a63"/>${art}</svg>`;
 }
+// Giọng đọc: dùng thoai1.mp3 … thoai4.mp3 (người thật thu), thiếu file thì dùng giọng máy
+let voiceSrc, voiceId = 0;
+function stopVoice() {
+  voiceId++;
+  try { voiceSrc?.stop(); } catch (e) {}
+  voiceSrc = null;
+  window.speechSynthesis?.cancel();
+}
+async function voice(n, who, line) {
+  stopVoice();
+  if (quiet) return;
+  const id = voiceId;
+  try {
+    const res = await fetch(`thoai${n}.mp3`);
+    if (!res.ok || !ac) throw 0;
+    const buf = await ac.decodeAudioData(await res.arrayBuffer());
+    if (id !== voiceId) return;
+    voiceSrc = ac.createBufferSource();
+    voiceSrc.buffer = buf; voiceSrc.connect(ac.destination); voiceSrc.start();
+  } catch (e) {
+    if (id !== voiceId || !window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(line);
+    u.lang = 'vi-VN';
+    const vi = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith('vi'));
+    const male = who === 'Toàn';
+    const pick = vi.find(v => (male ? /nam ?minh|\bmale/i : /hoai ?my|linh|female/i).test(v.name));
+    u.voice = pick || vi[0] || null;
+    u.pitch = male ? (pick ? 1 : .6) : 1.15;
+    speechSynthesis.speak(u);
+  }
+}
 function overlay() {
   if (view.spec) return $('#ov').hidden = true;
   const key = view.phase + view.step;
   if (key === shown) return;
-  shown = key; clearInterval(spin); clearTimeout(ovTimer);
+  shown = key; clearInterval(spin); clearTimeout(ovTimer); stopVoice();
   const o = $('#ov');
   o.className = ''; o.replaceChildren();
   o.hidden = !['hush', 'story', 'deal', 'sleep', 'dawn', 'exec', 'vote', 'end', 'thosan', 'shot', ...NIGHT].includes(view.phase);
@@ -632,6 +664,7 @@ function overlay() {
       cap.append(el('b', who), el('span', line));
       box.append(cap);
       o.replaceChildren(box);
+      voice(i + 1, who, line);
       if (++i === STORY.length) clearInterval(spin);
     };
     show(); spin = setInterval(show, 5000);
