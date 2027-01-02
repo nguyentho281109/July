@@ -128,9 +128,10 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 #ov.hush{background:#000}#ov.hush h2{font-size:44px;animation:hush 1.4s ease-out}#ov.hush p{animation:fade 1s 1s both}
 @keyframes hush{from{opacity:0;letter-spacing:14px;filter:blur(8px)}}
 #ring .card.talking{border:3px solid #22c55e!important;box-shadow:0 0 14px #22c55e!important}
-#ov.story{background:#000}#ov.story>div{max-width:440px;animation:storyout 7s forwards}
-#ov.story p{font-size:19px;margin:14px 0;animation:fade .9s both}#ov.story b{color:#4da3ff}
-@keyframes storyout{85%{opacity:1}to{opacity:0}}
+#ov.story{background:#000}#ov.story figure{width:min(520px,100%);margin:0;animation:fade .8s}
+#ov.story svg{display:block;width:100%;border-radius:18px;border:1px solid #ffffff44;box-shadow:0 0 30px #4da3ff55}
+#ov.story figcaption{margin-top:16px;font-size:19px;min-height:90px}#ov.story b{display:block;color:#4da3ff}
+.trophy{font-size:96px;line-height:1.2;animation:rise .8s}#ov.win h2{font-size:38px}#ov.win>*{flex-shrink:0}
 #rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}#rooms h4{margin:4px 0}#rooms button{font-size:13px;padding:10px 6px}button:disabled{opacity:.5}
 .adm{margin-left:5px;color:#ff3b4e;font-weight:800;font-size:.85em}
 .hello{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:16;width:min(320px,86vw);padding:18px;border-radius:20px;border:1px solid #ffffff66;background:#050b1ff5;box-shadow:0 0 30px #4da3ff66;text-align:center;pointer-events:none;animation:hello 3s both}
@@ -348,7 +349,7 @@ function go(ph) {
   clearTimeout(timer);
   G.phase = ph; G.picks = {}; G.mode = null; G.step++;
   if (ph === 'hush') return later(3000);
-  if (ph === 'story') return later(7000);
+  if (ph === 'story') return later(14000);
   if (ph === 'deal') return later(9000 + G.p.length * 700);
   if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(4000); }
   if (['dawn', 'exec', 'shot'].includes(ph)) return later(5500);
@@ -356,7 +357,7 @@ function go(ph) {
   if (ph === 'vote') { G.ends = Date.now() + opt.vote; return later(opt.vote); }
   if (NIGHT.includes(ph)) {
     if (!G.p.some(x => x.role === ph) || (ph === 'cupid' && G.day > 1)) return next();
-    if (!actors().length) later(5000); // vẫn chờ để không lộ vai đã chết
+    if (!actors().length) later(2000); // vẫn chờ để không lộ vai đã chết
   }
 }
 function next() {
@@ -424,6 +425,7 @@ function win() {
   G.phase = 'end'; G.step++;
   G.winner = lovers ? 'love' : w ? 'soi' : 'dan';
   G.msg = lovers ? 'Cặp đôi thắng!' : w ? 'Sói thắng!' : 'Dân làng thắng!';
+  timer = setTimeout(() => { if (G?.phase === 'end') act(ID, { k: 'again' }); }, 10000);
   return true;
 }
 function most(list) {
@@ -435,8 +437,8 @@ function most(list) {
 function advance() {
   if (G.phase !== 'vote' && G.phase !== 'thosan' && !NIGHT.includes(G.phase)) return;
   const a = actors();
-  if (!a.length) later(4000);
-  else if (a.every(x => G.picks[x.id])) G.phase === 'tientri' ? later(4000) : next();
+  if (!a.length) later(2000);
+  else if (a.every(x => G.picks[x.id])) next();
 }
 let noteId = 0;
 const tell = (id, text) => (G.note ||= {})[id] = { n: ++noteId, text };
@@ -445,11 +447,11 @@ function act(from, a) {
   if (!me) return;
   if (a.k === 'mic') { me.mic = !!a.on; return push(); }
   if (a.k === 'start') { if (from !== ID || G.phase !== 'lobby') return; start(); }
-  else if (a.k === 'again') { if (from !== ID) return; G = null; return hostSync(order.slice(0, order[0].size || 20)); }
+  else if (a.k === 'again') { if (from !== ID || G.phase !== 'end') return; clearTimeout(timer); G.phase = 'lobby'; return hostSync(order.slice(0, order[0].size || 20)); }
   else if (a.k === 'poison') { if (G.phase !== 'phuthuy' || !actors().includes(me) || !G.poison) return; G.mode = 'poison'; tell(from, '☠️ Đã lấy lọ độc, chạm vào một người.'); }
   else if (a.k === 'skip' || a.k === 'save') {
     if (!actors().includes(me) || !['vote', 'thosan', ...NIGHT].includes(G.phase) || (a.k === 'save' && !(G.phase === 'phuthuy' && G.save && G.victim))) return;
-    if (a.k === 'save') { G.saved = true; G.save = false; tell(from, `💚 Bạn đã cứu ${find(G.victim).name}.`); }
+    if (a.k === 'save') { G.saved = true; G.save = false; G.picks[from] = 'save'; tell(from, `💚 Bạn đã cứu ${find(G.victim).name}.`); }
     else { G.picks[from] = a.k; tell(from, G.phase === 'vote' ? '🗳️ Bạn đã bỏ phiếu trắng.' : '✅ Bạn đã xong lượt.'); }
     advance();
   } else {
@@ -462,7 +464,7 @@ function act(from, a) {
       advance(); return push();
     }
     tell(from, { thosan: `🏹 Bạn đã bắn ${t.name}.`, soi: `🐺 Bạn chọn cắn ${t.name}.`, baove: `🛡️ Bạn đang bảo vệ ${t.name}.`, phuthuy: `☠️ Bạn đã đầu độc ${t.name}.`, tientri: `🔮 ${t.name} ${t.role === 'soi' ? 'là Sói!' : 'không phải Sói.'}`, vote: `🗳️ Bạn đã bình chọn ${t.name}.` }[G.phase]);
-    if (G.phase === 'phuthuy') { G.killed = t.id; G.poison = false; G.mode = null; }
+    if (G.phase === 'phuthuy') { G.killed = t.id; G.poison = false; G.mode = null; G.picks[from] = t.id; }
     else G.picks[from] = t.id;
     if (G.phase === 'tientri') G.seen[from] = `${t.name} ${t.role === 'soi' ? 'là Sói' : 'không phải Sói'}.`;
     advance();
@@ -578,6 +580,23 @@ function card(p, tag = 'div') {
   c.append(face(p), t);
   return c;
 }
+const STORY = [
+  ['village', 'Thơ', 'Đã hai tuần rồi, dân làng cứ lần lượt biến mất…'],
+  ['claw', 'Toàn', 'Đêm qua tôi thấy vết móng vuốt trước cửa.'],
+  ['eyes', 'Thơ', 'Vậy là Sói đang ở giữa chúng ta.'],
+  ['moon', 'Toàn', 'Trăng lại tròn rồi. Đừng tin ai cả.']
+];
+function scene(k) {
+  const house = (x, y) => `<path d="M${x} ${y}l35-30 35 30v50h-70z" fill="#050a1c"/><rect x="${x + 27}" y="${y + 14}" width="16" height="16" fill="#ffd36b"/>`;
+  const man = x => `<circle cx="${x}" cy="132" r="15" fill="#02050f"/><path d="M${x - 24} 200q0-52 24-52t24 52z" fill="#02050f"/>`;
+  const art = {
+    village: `<circle cx="250" cy="50" r="28" fill="#fdf3c4"/>${house(30, 120)}${house(125, 135)}${house(220, 115)}`,
+    claw: `<rect x="95" y="30" width="130" height="170" rx="60" fill="#3b2314"/><circle cx="200" cy="125" r="6" fill="#d9a441"/><path d="M125 70l45 90M148 62l45 90M171 58l40 82" stroke="#ff2a3d" stroke-width="7" stroke-linecap="round"/>`,
+    eyes: `${man(60)}${man(125)}${man(195)}${man(260)}<path d="M180 128l11 4-11 3zM210 128l-11 4 11 3z" fill="#ff2a3d"/>`,
+    moon: `<circle cx="160" cy="80" r="62" fill="#fdf3c4"/><path d="M0 200V165q80-30 130 0t190-10v45z" fill="#02050f"/><path d="M135 160l8-35 5-22 9 16 14-30 2 22-10 14 8 35z" fill="#02050f"/>`
+  }[k];
+  return `<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#122a63"/>${art}</svg>`;
+}
 function overlay() {
   if (view.spec) return $('#ov').hidden = true;
   const key = view.phase + view.step;
@@ -590,21 +609,28 @@ function overlay() {
   if (notice) {
     const mine = view.players.some(p => p.can) || view.btns.length;
     o.append(el('h2', notice), el('p', view.phase === 'vote' ? 'Mic đã mở cho người còn sống.' : mine ? 'Đến lượt bạn!' : 'Bạn hãy nhắm mắt chờ.'));
-    ovTimer = setTimeout(() => o.hidden = true, 2500);
+    ovTimer = setTimeout(() => o.hidden = true, 1200);
   }
   if (view.phase === 'end') {
     const list = el('div', '', { className: 'list' });
     list.append(...view.players.map(p => { const row = el('p', `${p.num}. ${p.name}`); row.append(adminTag(p.uid), `: ${p.role}${p.alive ? '' : ' 💀'}`); return row; }));
-    o.append(el('h2', view.winner === 'love' ? '💘 Cặp đôi chiến thắng!' : view.winner === 'soi' ? '🐺 Phe Sói thắng!' : '🌕 Phe Dân làng thắng!'), el('p', view.won ? '🏆 Bạn đã chiến thắng!' : '💀 Bạn đã thua.'), list, el('button', 'Đóng', { onclick: () => o.hidden = true }));
+    o.className = 'win';
+    o.append(el('div', view.winner === 'love' ? '💘' : view.winner === 'soi' ? '🐺' : '🏡', { className: 'trophy' }), el('h2', view.winner === 'love' ? '💘 Cặp đôi chiến thắng!' : view.winner === 'soi' ? '🐺 Phe Sói thắng!' : '🌕 Phe Dân làng thắng!'), el('p', view.won ? '🏆 Bạn đã chiến thắng!' : '💀 Bạn đã thua.'), list, el('p', 'Cả phòng tự về phòng chờ sau 10 giây…'));
   }
   if (view.phase === 'hush') { o.className = 'hush'; o.append(el('h2', 'Im lặng'), el('p', 'Họ sẽ luôn nghe thấy bạn cho đến khi đêm tới…')); }
   if (view.phase === 'story') {
     o.className = 'story';
-    const box = el('div', '');
-    [['Thơ', 'Đã hai tuần rồi, dân làng cứ lần lượt biến mất…'], ['Toàn', 'Đêm qua tôi thấy vết móng vuốt trước cửa.'], ['Thơ', 'Vậy là Sói đang ở giữa chúng ta.'], ['Toàn', 'Trăng lại tròn rồi. Đừng tin ai cả.']].forEach(([who, line], i) => {
-      const p = el('p', ''); p.style.animationDelay = `${i * 1.4}s`; p.append(el('b', who + ': '), line); box.append(p);
-    });
-    o.append(box);
+    let i = 0;
+    const show = () => {
+      const [art, who, line] = STORY[i];
+      const box = el('figure', ''), cap = el('figcaption', '');
+      box.innerHTML = scene(art);
+      cap.append(el('b', who), el('span', line));
+      box.append(cap);
+      o.replaceChildren(box);
+      if (++i === STORY.length) clearInterval(spin);
+    };
+    show(); spin = setInterval(show, 3500);
   }
   if (view.phase === 'sleep') o.append(el('h2', '🌙 Mọi người đi ngủ'), el('p', 'Mic đã tắt. Chờ đến lượt của bạn.'));
   if (view.phase === 'deal') {
