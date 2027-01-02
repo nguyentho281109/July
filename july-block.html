@@ -30,6 +30,21 @@ button:focus-visible{outline:3px solid var(--ink)}
 #jb .wrap{max-width:820px;margin:auto;display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
 #jb .play{width:min(420px,100%,58dvh + 40px)}
 #jb .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#jb.duel .bar [data-a=new]{display:none}
+#jb .board{position:relative}
+#jb .eq:not([hidden]){display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:5px;position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:12px;background:#07071a}
+#jb .eq+.grid8{position:relative;z-index:1}
+#jb .eq:not([hidden])+.grid8{background:transparent}
+#jb .eq:not([hidden])+.grid8 .c:not(.on){background:transparent;box-shadow:inset 0 0 0 1px #ffffff33}
+#jb .eq+.grid8 .c.hint:not(.on){background:#ffffff59}
+#jb .c.hint{outline:3px dashed #fff;outline-offset:-3px;animation:jbHint .4s infinite alternate}
+#jb .slot.hint{outline:3px dashed var(--ink);border-radius:12px}
+.jb-way{position:fixed;pointer-events:none;z-index:9;font-size:30px;translate:-50% 0}
+@keyframes jbHint{to{filter:brightness(2.2)}}
+#jb .eq span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0;color:var(--c);font-size:22px;line-height:1.1;font-weight:800;text-shadow:0 0 8px var(--c);filter:drop-shadow(0 0 5px var(--c))}
+#jb .eq i{flex:none;width:70%;height:8%;background:var(--c);border-radius:4px;-webkit-mask:repeating-linear-gradient(to top,#000 0 10px,#0000 10px 12px);mask:repeating-linear-gradient(to top,#000 0 10px,#0000 10px 12px);animation:jbEq .43s steps(8,jump-none) infinite alternate;animation-delay:var(--d)}
+@keyframes jbEq{to{height:91%}}
+@media(prefers-reduced-motion:reduce){#jb .eq i{animation:none;height:45%}}
 #jb .score{font-size:40px;font-weight:800;text-align:center;margin:0}
 #jb .sub{text-align:center;min-height:22px;color:var(--accent);font-weight:700}
 #jb .grid8{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:var(--board);padding:5px;border-radius:12px;touch-action:none}
@@ -137,8 +152,8 @@ const dlg = document.createElement('main');
 dlg.id = 'jb';
 dlg.setAttribute('aria-label', 'July Block');
 dlg.innerHTML = `<div class="wrap"><div class="play">
-<div class="bar"><button data-a="close">Thoát</button><b class="who"></b><button data-a="mute">Tắt nhạc</button></div>
-<p class="score">0</p><div class="sub" role="status"></div><div class="grid8"></div><div class="tray"></div>
+<div class="bar"><button data-a="close">Thoát</button><b class="who"></b><button data-a="new">Ván mới</button><button data-a="mute">Tắt nhạc</button></div>
+<p class="score">0</p><div class="sub" role="status"></div><div class="board"><div class="eq" aria-hidden="true" hidden></div><div class="grid8"></div></div><div class="tray"></div>
 <div class="over" hidden><b>Hết chỗ đặt rồi!</b><button data-a="new">Chơi ván mới</button><div class="time"><i></i></div><button data-a="close">Thoát</button></div></div>
 <div class="top"><div class="lobby"><button data-a="invite">Tạo lời mời thách đấu</button><p class="msg" role="status"></p><h2>Phòng đang chờ</h2><div class="invites">Chưa có ai mời. Bấm nút trên để tạo phòng.</div></div><div class="vs"><div class="vsbar"><div><span>Bạn</span><b class="mine">0</b></div><b class="clock">5:00</b><div><span class="foename"></span><b class="theirs">0</b></div></div><img class="foepic" alt=""><div class="foe"></div><button data-a="give">Đầu hàng</button></div><div class="music"><div class="yt"><div id="ytp"></div></div><p><button data-a="next">Đổi bài ngẫu nhiên</button></p></div><div class="rank"><h2>Bảng xếp hạng</h2><div class="state"></div><ol></ol></div></div></div>`;
 document.body.append(dlg);
@@ -168,6 +183,7 @@ let theme = 0;
 let noirUntil = 0, noirTimer;
 // Hết 30 giây (hoặc sang ván khác) thì trả lại màu thường
 function endNoir() {
+  stopParty();
   clearTimeout(noirTimer);
   noirUntil = 0;
   setTheme(theme);
@@ -243,7 +259,8 @@ function explode() {
     dlg.classList.add('jb-noir');
     ['--bg', '--board', '--cell', '--accent', '--ink'].forEach((v, k) => document.documentElement.style.setProperty(v, ['#050505', '#1c1c1c', '#363636', '#777777', '#f4f4f4'][k]));
   }, 700);
-  word(`${g.next - 1500}!`, 'Bùng nổ');
+  word(`${g.next - 500}!`, 'Bùng nổ');
+  startParty();
   [880, 660, 440, 220, 110].forEach((f, i) => tone(f, i * .12, .6, 'sawtooth', .12, f / 2));
   if (calm.matches) return;
   rainbow();
@@ -275,10 +292,10 @@ function glitch() {
   }
 }
 function milestone() {
-  // Các mốc: 1000, 2500, 4000, 5500...
-  if (g.noted && !g.next) for (g.next = 2500; g.next <= g.score;) g.next += 1500;
+  // Các mốc: 1000, 1500, 2000, 2500...
+  if (g.noted && !g.next) for (g.next = 1500; g.next <= g.score;) g.next += 500;
   if (g.score < (g.next || 1000)) return;
-  for (g.next ||= 1000; g.next <= g.score;) g.next += 1500;
+  for (g.next ||= 1000; g.next <= g.score;) g.next += 500;
   g.noted = true;
   explode();
   if (calm.matches) return;
@@ -362,6 +379,124 @@ function intro() {
   dlg.querySelectorAll('.top>*').forEach(el => rise(el, 2800));
 }
 
+// ---- Nhạc sôi động khi đạt mốc điểm (tạo bằng Web Audio) ----
+let party = null, guide = null, way = null;
+const NEON = ['#00fff0', '#ff00d4', '#39ff14', '#fff200', '#00b3ff', '#ff3d7f', '#bf5bff', '#ff8a00'];
+const cellsOf = (s, r, c) => SHAPES[s].flatMap((row, y) => [...row].flatMap((v, x) => v === '1' ? [(r + y) * N + c + x] : []));
+// Chọn nước đi gợi ý: ưu tiên phá hàng, sau đó áp sát tường và khối có sẵn
+function hint() {
+  guide = null;
+  let best = -1;
+  if (party) g.pieces.forEach((p, i) => p && g.board.forEach((_, k) => {
+    const r = k / N | 0, c = k % N;
+    if (!fits(p.s, r, c)) return;
+    const mine = new Set(cellsOf(p.s, r, c)), filled = x => mine.has(x) || g.board[x] !== null;
+    let score = 0;
+    for (let a = 0; a < N; a++) {
+      if ([...Array(N).keys()].every(b => filled(a * N + b))) score += 100;
+      if ([...Array(N).keys()].every(b => filled(b * N + a))) score += 100;
+    }
+    mine.forEach(x => [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dy, dx]) => {
+      const y = (x / N | 0) + dy, z = x % N + dx;
+      if (y < 0 || z < 0 || y >= N || z >= N || (!mine.has(y * N + z) && g.board[y * N + z] !== null)) score++;
+    }));
+    if (score > best) { best = score; guide = { i, s: p.s, type: p.type, r, c }; }
+  }));
+  paintGuide();
+}
+function paintGuide() {
+  way?.remove(); way = null;
+  [...cells, ...tray.children].forEach(el => el.classList.remove('hint'));
+  const p = guide && g.pieces[guide.i], slot = p && tray.children[guide.i];
+  if (!slot) return;
+  const ks = cellsOf(p.s, guide.r, guide.c);
+  ks.forEach(k => cells[k].classList.add('hint'));
+  slot.classList.add('hint');
+  if (calm.matches) return;
+  const mid = el => { const r = el.getBoundingClientRect(); return { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }; };
+  way = dlg.appendChild(Object.assign(document.createElement('span'), { className: 'jb-way', textContent: '👆' }));
+  way.animate([mid(slot), mid(cells[ks[0]])], { duration: 900, iterations: Infinity, easing: 'ease-in-out' });
+}
+// Bắn theo từng đợt: mỗi đợt dài 1-10 giây, mỗi giây 1-10 nốt, đều ngẫu nhiên
+function volley(run) {
+  let until = 0, gap = 0;
+  const next = () => {
+    if (Date.now() >= until) {
+      until = Date.now() + (1 + rnd(10)) * 1000;
+      gap = 1000 / (1 + rnd(10));
+    }
+    shoot();
+    run.notes = setTimeout(next, gap);
+  };
+  next();
+}
+// Bắn nốt nhạc nhỏ ra phía trước màn hình
+function shoot() {
+  if (document.hidden || calm.matches) return;
+  const r = grid.getBoundingClientRect(), a = Math.random() * Math.PI * 2, far = 140 + Math.random() * 220;
+  const el = dlg.appendChild(Object.assign(document.createElement('span'), { className: 'jb-fx', textContent: '♪♫♩♬'[rnd(4)] }));
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;font-size:16px;font-weight:800;color:${NEON[rnd(NEON.length)]};text-shadow:0 0 8px currentColor`;
+  play(el, [
+    { translate: '0 0', scale: .3, opacity: 0 },
+    { opacity: 1, offset: .2 },
+    { translate: `${Math.cos(a) * far}px ${Math.sin(a) * far}px`, scale: 1.8, opacity: 0 }
+  ], { duration: 1100, easing: 'ease-in' });
+}
+function startParty() {
+  clearTimeout(noirTimer); // đang chạy mà đạt mốc mới thì tính lại 30 giây
+  const eq = q('.eq');
+  if (!eq.childElementCount) for (let i = 0; i < 8; i++) {
+    const col = eq.appendChild(document.createElement('span'));
+    col.style.cssText = `--c:${NEON[i]};--d:-${(i * 5 % 8) * .11}s`;
+    col.append('♪♫♩♬'[i % 4], document.createElement('i'));
+  }
+  eq.hidden = false;
+  setTimeout(hint); // chờ đặt khối và dọn bàn xong rồi mới chỉ đường
+  if (ready) yt.pauseVideo(); // tắt nhạc nền trước
+  if (party) return;
+  party = {};
+  volley(party);
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const out = party.out = ac.createGain();
+    out.gain.value = muted ? 0 : 1;
+    out.connect(ac.destination);
+    const hit = (f, t, dur, type, vol, slide) => {
+      const o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+      v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(v).connect(out); o.start(t); o.stop(t + dur);
+    };
+    const step = 60 / 140 / 4; // 140 nhịp mỗi phút
+    let n = 0, next = ac.currentTime + .8;
+    party.timer = setInterval(() => {
+      if (document.hidden) return;
+      for (next = Math.max(next, ac.currentTime); next < ac.currentTime + .25; next += step, n++) {
+        const i = n % 16, root = [130.81, 174.61, 196, 174.61][(n / 16 | 0) % 4];
+        if (i % 4 === 0) hit(160, next, .2, 'sine', .55, 40);           // trống cái
+        if (i % 8 === 4) hit(900, next, .09, 'square', .09, 180);      // vỗ tay
+        if (i % 2 === 1) hit(8000, next, .03, 'square', .025);         // chũm choẹ
+        if (i % 4 === 2) hit(root / 2, next, .18, 'sawtooth', .13);    // bass
+        if (i % 2 === 0) hit(root * 4 * [1, 1.5, 1.26, 2, 1.5, 1.26, 2, 1.5][i / 2], next, .15, 'triangle', .18);
+      }
+    }, 60);
+  } catch (e) {}
+}
+function stopParty() {
+  if (!party) return;
+  clearInterval(party.timer);
+  clearTimeout(party.notes);
+  party.out?.disconnect();
+  party = null;
+  q('.eq').hidden = true;
+  guide = null;
+  paintGuide();
+  if (ready && !duel?.on) yt.playVideo(); // phát tiếp nhạc từ link
+}
+
 // ---- Nhạc YouTube ----
 let yt, ready = false, muted = false, fails = 0, last = Math.random() * TRACKS.length | 0;
 window.onYouTubeIframeAPIReady = () => {
@@ -370,7 +505,7 @@ window.onYouTubeIframeAPIReady = () => {
     playerVars: { playsinline: 1, rel: 0 },
     events: {
       onReady: () => { ready = true; if (muted) yt.mute(); yt.playVideo(); },
-      onStateChange: e => { if (e.data === 0) music(); if (e.data === 1) fails = 0; },
+      onStateChange: e => { if (e.data === 0) music(); if (e.data === 1) { fails = 0; if (party) yt.pauseVideo(); } },
       onError: () => { if (++fails < TRACKS.length) music(); }
     }
   });
@@ -526,9 +661,25 @@ function deal(board, level = duel?.on ? duel.level : 'normal') {
   return set.sort(() => Math.random() - .5);
 }
 
+// Xếp sẵn vài khối lên bàn, không để hàng hay cột nào đầy
+function starter() {
+  const b = Array(N * N).fill(null);
+  const full = () => [...Array(N).keys()].some(a => [...Array(N).keys()].every(i => b[a * N + i] !== null) || [...Array(N).keys()].every(i => b[i * N + a] !== null));
+  for (let tries = 0, put = 0; put < 6 && tries < 300; tries++) {
+    const shp = SHAPES[rnd(SHAPES.length)], r = rnd(N - shp.length + 1), c = rnd(N - shp[0].length + 1);
+    const ks = shp.flatMap((row, y) => [...row].flatMap((v, x) => v === '1' ? [(r + y) * N + c + x] : []));
+    if (ks.length > 5 || ks.some(k => b[k] !== null)) continue;
+    const color = rnd(COLORS.length);
+    ks.forEach(k => b[k] = color);
+    if (full()) ks.forEach(k => b[k] = null); else put++;
+  }
+  return b;
+}
+
 function newGame() {
   endNoir();
-  g = { id: crypto.randomUUID(), board: Array(64).fill(null), pieces: deal(Array(64).fill(null)), score: 0, lines: 0, combo: 0, best: 0, start: Date.now() };
+  const start = duel?.on ? Array(N * N).fill(null) : starter(); // thách đấu: bàn trống cho công bằng
+  g = { id: crypto.randomUUID(), board: start, pieces: deal(start), score: 0, lines: 0, combo: 0, best: 0, start: Date.now() };
   q('.sub').textContent = '';
   setTheme(0);
   draw();
@@ -554,6 +705,7 @@ function draw() {
   }));
   showOver(!duel?.on && isOver());
   if (duel?.on) q('.mine').textContent = g.score;
+  paintGuide();
 }
 
 function shape(p, cls, size) {
@@ -615,6 +767,9 @@ function drag(e, i, slot) {
 
 function place(i, r, c) {
   const p = g.pieces[i];
+  const wrong = guide && (p.s !== guide.s || p.type !== guide.type || r !== guide.r || c !== guide.c);
+  const right = guide && !wrong;
+  guide = null;
   const placed = [];
   SHAPES[p.s].forEach((row, y) => [...row].forEach((v, x) => { if (v === '1') { const k = (r + y) * N + c + x; g.board[k] = p.c; placed.push(k); g.score++; } }));
   const clear = new Set();
@@ -639,9 +794,23 @@ function place(i, r, c) {
   const bonus = n * n * 10 * Math.max(1, g.combo) + extra;
   g.score += bonus;
   q('.sub').textContent = bonus ? `+${bonus}` + (g.combo > 1 ? `  Combo x${g.combo}` : '') : '';
+  if (right) {
+    g.score += 30;
+    q('.sub').textContent += '  Đúng chỉ đường: +30';
+  }
+  if (wrong) {
+    g.score = Math.max(0, g.score - 500);
+    q('.sub').textContent += '  Sai chỉ đường: -500';
+    sfx.over();
+  }
   g.pieces[i] = null;
   const done = g.pieces.every(x => !x); // vừa xếp hết cả bộ hình
   if (done || clean) g.pieces = deal(g.board); // xếp hết bộ hoặc dọn sạch bàn thì phát khối mới
+  const stuck = !duel?.on && isOver(); // không còn khối nào đặt được
+  if (stuck) {
+    g.pieces = deal(g.board); // phát bộ mới để chơi tiếp
+    q('.sub').textContent += '  Đổi bộ khối mới!';
+  }
   draw();
   const lucky = done && Math.random() < .2; // khoảng 2 trong 10 lần mới có Good job
   effects(placed, gone, n, bonus, clean, lucky, p.type);
@@ -657,6 +826,7 @@ function place(i, r, c) {
   if (!duel?.on) try { isOver() ? localStorage.removeItem(key()) : localStorage.setItem(key(), JSON.stringify(g)); } catch (e) {}
   clearTimeout(timer);
   timer = setTimeout(save, isOver() ? 0 : 1500);
+  hint();
 }
 
 // ---- Supabase ----
@@ -759,7 +929,7 @@ async function start() {
   q('.who').textContent = playerName();
   let old = null;
   try { old = JSON.parse(localStorage.getItem(key())); } catch (e) {}
-  if (old?.board) { g = old; draw(); save(); } else newGame();
+  if (old?.board) { g = old; if (isOver()) g.pieces = deal(g.board); draw(); save(); } else newGame();
   board();
   showMe();
 }
@@ -1087,9 +1257,9 @@ dlg.onclick = async e => {
     if (!calm.matches) await curtain().animate([circle(0), circle(150)], { duration: 550, easing: smooth, fill: 'forwards' }).finished;
     location.href = 'dashboard.html';
   }
-  if (a === 'new') { save(); newGame(); }
-  if (a === 'next') music();
-  if (a === 'mute') { muted = !muted; if (ready) muted ? yt.mute() : yt.unMute(); e.target.textContent = muted ? 'Bật nhạc' : 'Tắt nhạc'; }
+  if (a === 'new' && !duel?.on) { save(); newGame(); }
+  if (a === 'next' && !party) music();
+  if (a === 'mute') { muted = !muted; if (party?.out) party.out.gain.value = muted ? 0 : 1; if (ready) muted ? yt.mute() : yt.unMute(); e.target.textContent = muted ? 'Bật nhạc' : 'Tắt nhạc'; }
 };
 // Bấm nút Back quay lại thì bỏ tấm che của lần thoát trước
 addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('.jb-curtain').forEach(d => d.remove()); });
