@@ -147,6 +147,67 @@ html.gate-open,html.gate-open body{overflow:hidden}
       redirect_uri: location.origin + location.pathname.replace(/index\.html$/, '') });
     location.href = u;
   }
+  const form = gate.querySelector('.g-form'), canvas = form.querySelector('canvas'),
+        input = form.querySelector('input'), msg = form.querySelector('.g-msg'),
+        login = document.getElementById('gLogin'), note = login.querySelector('p');
+  let code = '';
+  document.documentElement.classList.add('gate-open');
+
+  function newCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    code = Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    input.value = '';
+    draw();
+  }
+  function draw() {
+    const c = canvas.getContext('2d'), r = n => Math.random() * n;
+    c.clearRect(0, 0, 600, 144);
+    c.strokeStyle = '#55555c'; c.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(r(600), r(144)); c.lineTo(r(600), r(144)); c.stroke(); }
+    c.font = '700 70px "Be Vietnam Pro", sans-serif';
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    [...code].forEach((ch, i) => {
+      c.save(); c.translate(80 + i * 110, 72 + r(16) - 8); c.rotate(r(0.5) - 0.25);
+      c.fillText(ch, 0, 0); c.restore();
+    });
+  }
+  function render() {
+    const reg = login.dataset.reg === '1', cont = login.querySelector('[data-a=continue]');
+    login.querySelector('h2').textContent = reg ? 'Đăng ký July' : 'Đăng nhập July';
+    login.querySelector('[type=submit]').textContent = reg ? 'Tạo tài khoản' : 'Đăng nhập';
+    login.querySelector('[data-a=register]').textContent = reg ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký';
+    login.email.hidden = !reg;
+    login.pass.autocomplete = reg ? 'new-password' : 'current-password';
+    cont.hidden = reg || !cont.dataset.name;
+    cont.textContent = 'Tiếp tục với ' + (cont.dataset.name || '');
+  }
+  function showLogin() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+      if (s?.username) login.querySelector('[data-a=continue]').dataset.name = s.username;
+    } catch {}
+    gate.classList.add('pass');
+    login.hidden = false;
+    render();
+    return Promise.resolve();
+  }
+  function enter() {
+    const intro = document.createElement('div');
+    intro.id = 'jIntro';
+    intro.innerHTML = '<svg viewBox="0 0 500 240"><text x="250" y="160">july</text></svg><i></i>';
+    document.body.appendChild(intro);
+    setTimeout(() => location.href = HOME, 3800);
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (input.value.trim().toUpperCase() === code) return showLogin();
+    newCode();
+    msg.textContent = 'Sai mã, hãy thử mã mới.';
+    msg.classList.add('err');
+  });
+  form.querySelector('.g-new').addEventListener('click', newCode);
+  newCode();
+
   // Hiệu ứng nền đen hiện chữ july, xong thì sang July Block
   async function createAccount(btn) {
     const handle = login.user.value.trim(), password = login.pass.value;
