@@ -131,6 +131,11 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 #ov.story{background:#000}#ov.story>div{max-width:440px;animation:storyout 7s forwards}
 #ov.story p{font-size:19px;margin:14px 0;animation:fade .9s both}#ov.story b{color:#4da3ff}
 @keyframes storyout{85%{opacity:1}to{opacity:0}}
+#rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}#rooms h4{margin:4px 0}#rooms button{font-size:13px;padding:10px 6px}button:disabled{opacity:.5}
+.adm{margin-left:5px;color:#ff3b4e;font-weight:800;font-size:.85em}
+.hello{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:16;width:min(320px,86vw);padding:18px;border-radius:20px;border:1px solid #ffffff66;background:#050b1ff5;box-shadow:0 0 30px #4da3ff66;text-align:center;pointer-events:none;animation:hello 3s both}
+.hello h2{margin:0 0 6px}.hello p{margin:0;font-size:18px;font-weight:700}
+@keyframes hello{0%{opacity:0;scale:.7}12%,85%{opacity:1;scale:1}100%{opacity:0;scale:.95}}
 </style>
 <link rel="stylesheet" href="ma-soi-mobile.css">
 </head>
@@ -161,7 +166,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 <li>🧑‍🌾 <b>Dân làng:</b> số người còn lại, thảo luận và bỏ phiếu.</li>
 <li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi vai phải dùng kỹ năng hoặc bỏ qua thì mới tới lượt tiếp theo). <b>Ngày:</b> bỏ phiếu 60 giây, hoà thì bầu lại một lần.</li>
 <li>Người chết vẫn nghe được, nhưng không nói và không bỏ phiếu.</li></ol></details>
-  <div class="panel"><h3>Phòng còn trống</h3><div id="rooms">Đang tải…</div></div>
+  <div class="panel"><h3>Danh sách phòng</h3><div id="rooms">Đang tải…</div></div>
 </section>
 <section id="game" hidden>
   <div class="bar"><button id="quit">Thoát</button><b id="room"></b><span><button id="snd">🔊</button><button id="mic">Tắt mic</button></span></div>
@@ -190,6 +195,8 @@ const $ = s => document.querySelector(s);
 const ID = Math.random().toString(36).slice(2, 10);
 const ROLE = { soi: '🐺 Sói', tientri: '🔮 Tiên tri', baove: '🛡️ Bảo vệ', phuthuy: '🧪 Phù thủy', dan: '🧑‍🌾 Dân làng', thosan: '🏹 Thợ săn', cupid: '💘 Thần tình yêu' };
 const NIGHT = ['cupid', 'baove', 'soi', 'phuthuy', 'tientri'];
+const adminIds = new Set(), greeted = new Set();
+const tag = uid => adminIds.has(uid) ? el('span', 'admin', { className: 'adm' }) : '';
 let ch, isHost, stream, view, G, order = [], peers = {}, me0, timer, sel, shown, spin, locked = true;
 
 // ---- Tài khoản Supabase ----
@@ -202,6 +209,11 @@ let ch, isHost, stream, view, G, order = [], peers = {}, me0, timer, sel, shown,
     if (av && !/^(https?:|data:)/.test(av)) av = (await sb.storage.from('user-assets').createSignedUrl(av, 21600)).data?.signedUrl || '';
     me0 = { uid: user.id, name: data?.display_name || user.email.split('@')[0], av };
     $('#me').replaceChildren(face(me0), el('div', me0.name));
+    const { data: ad } = await sb.from('masoi_admins').select('user_id');
+    ad?.forEach(a => adminIds.add(a.user_id));
+    isAdmin = adminIds.has(user.id);
+    $('#me').lastChild.append(tag(user.id));
+    if (lobOn) drawRooms();
   } catch (e) { $('#me').textContent = 'Bạn cần đăng nhập ở trang chủ trước nhé.'; }
 })();
 
@@ -219,19 +231,20 @@ async function enter(host) {
   if (host) { opt = readOpt(); banned.clear(); }
   ch = sb.channel('masoi-' + code, { config: { presence: { key: ID } } });
   const mine = ch;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { stream = null; }
+  if (!spec) try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { stream = null; }
   $('#room').textContent = 'Phòng ' + code;
   locked = true;
   ch.on('presence', { event: 'sync' }, sync)
     .on('broadcast', { event: 'm' }, ({ payload: m }) => {
       if (m.to !== ID) return;
       if (m.kick) return leave('Bạn đã bị mời ra khỏi phòng.');
-      if (m.view) { view = m.view; render(); talk(); }
+      if (m.aclose && isHost) sb.from('masoi_rooms').select('code').eq('code', room).then(({ data }) => data && !data.length && leave('Admin đã đóng phòng.'));
+      else if (m.view) { view = m.view; render(); talk(); }
       else if (m.act && isHost) act(m.from, m.act);
       else if (m.rtc) rtc(m.from, m.rtc);
     })
     .on('broadcast', { event: 'chat' }, ({ payload }) => addMsg(payload, true))
-    .subscribe(async s => { if (s !== 'SUBSCRIBED') return; mine.track({ ...me0, host, size, t: Date.now() }); room = code; if (host) await openRoom(code); loadChat(); });
+    .subscribe(async s => { if (s !== 'SUBSCRIBED') return; if (spec) { const { error } = await sb.from('masoi_spectators').insert({ code, peer_id: ID }); if (error) return leave('Không vào được bằng quyền admin.'); } mine.track({ ...me0, admin: spec, host, size, t: Date.now() }); room = code; if (host) await openRoom(code); loadChat(); });
   $('#note').textContent = 'Đang kết nối…';
   setTimeout(() => { if (ch === mine && !view) leave('Không thấy phòng này.'); }, 7000);
 }
@@ -246,16 +259,27 @@ function leave(msg) {
 }
 function sync() {
   if (!ch) return;
-  order = Object.entries(ch.presenceState()).map(([id, a]) => ({ ...a[0], id })).sort((a, b) => b.host - a.host || a.t - b.t);
+  const all = Object.entries(ch.presenceState()).map(([id, a]) => ({ ...a[0], id })).sort((a, b) => b.host - a.host || a.t - b.t);
+  all.forEach(p => { if (p.id !== ID && (p.admin || adminIds.has(p.uid)) && !greeted.has(p.id)) { greeted.add(p.id); hello(p.name); } });
+  order = all.filter(p => !p.admin); specs = all.filter(p => p.admin);
+  if (spec) {
+    if (!order[0]?.host) return view ? leave('Phòng đã đóng.') : null;
+    order.forEach(p => avs[p.uid] = p.av); paintAvatars();
+    return link(order.slice(0, order[0].size));
+  }
   const i = order.findIndex(p => p.id === ID);
   if (i < 0) return;
   order.forEach(p => avs[p.uid] = p.av); paintAvatars();
   if (!order[0].host) return view ? leave('Chủ phòng đã đóng phòng.') : null;
   if (i >= order[0].size) return leave('Phòng đã đủ người.');
   const seats = order.slice(0, order[0].size);
-  seats.forEach(p => { if (p.id !== ID && !peers[p.id] && ID < p.id) call(p.id); });
-  for (const id in peers) if (!seats.some(p => p.id === id)) { peers[id].pc.close(); peers[id].audio.srcObject = null; delete peers[id]; }
-  if (isHost) { seats.filter(p => banned.has(p.uid)).forEach(p => send(p.id, { kick: 1 })); hostSync(seats); }
+  link([...seats, ...specs]);
+  if (isHost) { seats.filter(p => banned.has(p.uid)).forEach(p => send(p.id, { kick: 1 })); hostSync(seats); verify(); }
+}
+
+function link(list) {
+  list.forEach(p => { if (p.id !== ID && !peers[p.id] && ID < p.id) call(p.id); });
+  for (const id in peers) if (!list.some(p => p.id === id)) { peers[id].pc.close(); peers[id].audio.srcObject = null; delete peers[id]; }
 }
 
 // ---- Voice chat (WebRTC) ----
@@ -371,7 +395,7 @@ function dawn() {
   go('dawn');
 }
 function hostSync(seats) {
-  if (!G || G.phase === 'lobby') G = { phase: 'lobby', step: 0, msg: '', picks: {}, seen: {}, out: [], p: seats.map(s => ({ id: s.id, name: s.name, av: s.av, alive: true, mic: G?.p.find(x => x.id === s.id)?.mic })) };
+  if (!G || G.phase === 'lobby') G = { phase: 'lobby', step: 0, msg: '', picks: {}, seen: {}, out: [], p: seats.map(s => ({ id: s.id, uid: s.uid, name: s.name, av: s.av, alive: true, mic: G?.p.find(x => x.id === s.id)?.mic })) };
   else if (G.phase !== 'end') {
     let left = false;
     G.p.forEach(x => { if (!x.gone && !seats.some(s => s.id === x.id)) { x.gone = left = true; die([x.id]); G.msg = x.name + ' đã thoát.'; } });
@@ -445,9 +469,9 @@ function act(from, a) {
   }
   push();
 }
-function viewFor(id) {
+function viewFor(id, watch) {
   const me = find(id) || { id, alive: false }, ph = G.phase, wolf = me.role === 'soi', mine = actors().includes(me), btns = [];
-  const pre = ['lobby', 'hush', 'story', 'deal'].includes(ph), open = pre || (ph === 'vote' && me.alive);
+  const pre = ['lobby', 'hush', 'story', 'deal'].includes(ph), open = !watch && (pre || (ph === 'vote' && me.alive));
   let ask = '';
   if (ph === 'soi') ask = mine ? 'Bạn là Sói: cùng đồng đội chọn một người để cắn.' : 'Sói đang thức…';
   if (ph === 'tientri') ask = mine ? 'Bạn là Tiên tri: chọn một người để soi xem có phải Sói không.' : 'Tiên tri đang thức…';
@@ -467,26 +491,27 @@ function viewFor(id) {
   if (id === ID && ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
   if (id === ID && ph === 'end') btns.push(['again', 'Chơi lại']);
   const can = targets(me).map(x => x.id);
-  const card = x => ({ id: x.id, name: x.name, av: x.av, num: x.num, alive: x.alive, role: x.role && ROLE[x.role], wolf: x.role === 'soi' });
+  const card = x => ({ id: x.id, uid: x.uid, name: x.name, av: x.av, num: x.num, alive: x.alive, role: x.role && ROLE[x.role], wolf: x.role === 'soi' });
   return {
     phase: ph, step: G.step, dur: (opt.vote || 60000) / 1000, day: ['dawn', 'vote', 'exec', 'thosan', 'shot'].includes(ph), ask, btns,
-    open, talk: open ? order.slice(0, order[0].size || 20).map(x => x.id).filter(x => x !== id) : [],
+    spec: !!watch, open, talk: open ? [...order.slice(0, order[0].size || 20), ...watchers()].map(x => x.id).filter(x => x !== id) : [],
     title: { lobby: `Phòng chờ (${G.p.length}/${order[0].size || 20})`, hush: 'Im lặng', story: 'Cốt truyện', deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', thosan: 'Thợ săn', shot: 'Phát súng cuối', end: G.msg }[ph] || `Đêm ${G.day}`,
-    info: [me.role && ph !== 'hush' && ph !== 'story' && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id], G.love?.includes(id) && `💘 Bạn đang yêu ${find(G.love.find(i => i !== id))?.name || '…'}.`].filter(Boolean).join(' '),
+    info: [me.role && ph !== 'hush' && ph !== 'story' && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id], !watch && watchers().length && 'Admin đang theo dõi phòng (nghe mic, xem chat).', G.love?.includes(id) && `💘 Bạn đang yêu ${find(G.love.find(i => i !== id))?.name || '…'}.`].filter(Boolean).join(' '),
     me: me.num, ghost: !!me.role && !me.alive, winner: ph === 'end' ? G.winner : '', won: G.winner === 'love' ? G.love.includes(id) : (G.winner === 'soi') === wolf, table: ph === 'deal' ? [...G.p].sort((a, b) => a.num - b.num).map(x => ROLE[x.role]) : [], note: G.note?.[id],
     left: ph === 'vote' ? Math.ceil((G.ends - Date.now()) / 1000) : 0,
     voted: ph === 'vote' ? `${Object.keys(G.picks).length}/${alive().length} người đã bỏ phiếu` : '',
     myPick: G.picks[id] || null,
     out: ['dawn', 'exec', 'shot'].includes(ph) ? G.out.map(i => ({ ...card(find(i)), num: 0 })) : [],
     players: G.p.map(x => {
-      const show = ph === 'end' || x.id === id || (wolf && x.role === 'soi');
+      const show = watch || ph === 'end' || x.id === id || (wolf && x.role === 'soi');
       const c = card(x), n = Object.values(G.picks).filter(v => v === x.id).length;
-      return { ...c, self: x.id === id, num: x.id === id || ph === 'end' ? c.num : 0, role: [show ? c.role : '', G.love?.includes(x.id) && (ph === 'end' || G.love.includes(id) || me.role === 'cupid') ? '💘' : ''].join(' ').trim(), red: wolf && c.wolf, wolf: false, can: can.includes(x.id), mic: (pre || (ph === 'vote' && x.alive)) && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
+      return { ...c, self: x.id === id, num: watch || x.id === id || ph === 'end' ? c.num : 0, role: [show ? c.role : '', G.love?.includes(x.id) && (watch || ph === 'end' || G.love.includes(id) || me.role === 'cupid') ? '💘' : ''].join(' ').trim(), red: (wolf || watch) && c.wolf, wolf: false, can: can.includes(x.id), mic: (pre || (ph === 'vote' && x.alive)) && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && (wolf || watch))) ? n : 0 };
     })
   };
 }
 function push() {
   announce();
+  watchers().forEach(a => send(a.id, { view: Object.assign(viewFor(a.id, true), { ask: 'Chế độ admin: chỉ xem, không chơi.', btns: [['aclose', 'Đóng phòng']], table: [] }) }));
   order.slice(0, order[0].size || 20).forEach(s => {
     const v = viewFor(s.id);
     if (s.id === ID) { view = v; render(); talk(); } else send(s.id, { view: v });
@@ -549,10 +574,12 @@ function card(p, tag = 'div') {
   const t = el('div', '');
   t.append(el('b', (p.num ? p.num + '. ' : '') + p.name, { className: p.self ? 'me-name' : p.red ? 'red' : '' }), el('small', [p.role, p.votes && p.votes + ' phiếu'].filter(Boolean).join(', ')));
   if (p.voters) t.append(el('small', '🗳️ ' + p.voters));
+  t.firstChild.append(tag(p.uid));
   c.append(face(p), t);
   return c;
 }
 function overlay() {
+  if (view.spec) return $('#ov').hidden = true;
   const key = view.phase + view.step;
   if (key === shown) return;
   shown = key; clearInterval(spin); clearTimeout(ovTimer);
@@ -567,7 +594,7 @@ function overlay() {
   }
   if (view.phase === 'end') {
     const list = el('div', '', { className: 'list' });
-    list.append(...view.players.map(p => el('p', `${p.num}. ${p.name}: ${p.role}${p.alive ? '' : ' 💀'}`)));
+    list.append(...view.players.map(p => { const row = el('p', `${p.num}. ${p.name}`); row.append(tag(p.uid), `: ${p.role}${p.alive ? '' : ' 💀'}`); return row; }));
     o.append(el('h2', view.winner === 'love' ? '💘 Cặp đôi chiến thắng!' : view.winner === 'soi' ? '🐺 Phe Sói thắng!' : '🌕 Phe Dân làng thắng!'), el('p', view.won ? '🏆 Bạn đã chiến thắng!' : '💀 Bạn đã thua.'), list, el('button', 'Đóng', { onclick: () => o.hidden = true }));
   }
   if (view.phase === 'hush') { o.className = 'hush'; o.append(el('h2', 'Im lặng'), el('p', 'Họ sẽ luôn nghe thấy bạn cho đến khi đêm tới…')); }
@@ -651,7 +678,7 @@ function render() {
   const btnSig = JSON.stringify([view.btns, sel, view.phase, view.step]), box = $('#btns');
   if (box.sig !== btnSig) {
     box.sig = btnSig;
-    const btns = view.btns.map(([k, label]) => el('button', label, { onclick: () => { sel = null; doAct({ k }); } }));
+    const btns = view.btns.map(([k, label]) => el('button', label, { onclick: () => { sel = null; k === 'aclose' ? adminClose() : doAct({ k }); } }));
     box.replaceChildren(...btns);
   }
   clearInterval(clock);
@@ -716,10 +743,11 @@ function kick(p) {
 }
 function skillUI() {
   $('#chatbtn').hidden = false;
+  $('#mic').hidden = !!view.spec;
   $('#quit').textContent = isHost ? 'Đóng phòng' : 'Thoát';
   const step = view.phase + view.step, box = $('#skill'), can = view.players.some(p => p.can);
   if (step !== skStep) { skStep = step; picking = false; skSig = ''; $('#cf').hidden = true; }
-  const on = (NIGHT.includes(view.phase) || view.phase === 'thosan') && (can || view.btns.length);
+  const on = !view.spec && (NIGHT.includes(view.phase) || view.phase === 'thosan') && (can || view.btns.length);
   if (on) { $('#btns').replaceChildren(el('button', 'Mở kỹ năng', { onclick: () => { hideStep = skSig = ''; skillUI(); } })); $('#btns').sig = ''; }
   if (!on || hideStep === step) return box.hidden = true;
   const sig = JSON.stringify([step, picking, view.ask, view.btns, view.players.map(p => [p.id, p.can, p.alive])]);
@@ -750,7 +778,7 @@ const paintAvatars = () => $('#log').querySelectorAll('p').forEach(p => p.firstC
 function addMsg(m, live) {
   const p = el('p', ''), t = el('span', ''), log = $('#log');
   p.dataset.uid = m.user_id; p.dataset.name = m.name;
-  t.append(el('b', m.name + ': ', { className: m.user_id === me0.uid ? 'self' : '' }), m.msg);
+  t.append(el('b', m.name, { className: m.user_id === me0.uid ? 'self' : '' }), tag(m.user_id), ': ', m.msg);
   p.append(avatar(m.user_id, m.name), t);
   log.append(p); log.scrollTop = log.scrollHeight;
   if ($('#chat').hidden) { $('#chatbtn').classList.add('new'); if (live) toast(`💬 ${m.name}: ${m.msg}`); }
@@ -767,12 +795,13 @@ async function loadChat() {
 }
 function closeRoom() {
   if (isHost && room) sb.from('masoi_rooms').delete().eq('code', room).then(() => {});
-  room = null; announce(); picking = false; skStep = skSig = hideStep = '';
+  greeted.clear(); room = null; spec = false; verified.clear(); announce(); picking = false; skStep = skSig = hideStep = '';
   ['#skill', '#cf', '#chat', '#chatbtn'].forEach(s => $(s).hidden = true); $('#log').replaceChildren();
 }
 function sendChat() {
   const msg = $('#msg').value.trim();
   if (!msg || !room) return;
+  if (view?.spec) return toast('Admin chỉ xem chat.');
   const m = { code: room, user_id: me0.uid, name: me0.name, msg };
   $('#msg').value = ''; addMsg(m);
   ch.send({ type: 'broadcast', event: 'chat', payload: m });
@@ -829,14 +858,46 @@ addEventListener('pointerdown', e => {
 var lob, lobOn = false, lobSig = '';
 function announce() {
   if (!lobOn) return;
-  const r = isHost && room && G ? { code: room, host: me0.name, n: G.p.filter(x => !x.gone).length, size: order[0].size, open: G.phase === 'lobby' } : null;
+  const r = isHost && room && G ? { code: room, uid: me0.uid, host: me0.name, n: G.p.filter(x => !x.gone).length, size: order[0].size, open: G.phase === 'lobby' } : null;
   const sig = r ? JSON.stringify(r) : '';
   if (sig === lobSig) return;
   lobSig = sig; r ? lob.track(r) : lob.untrack();
 }
 function drawRooms() {
-  const list = Object.values(lob.presenceState()).map(a => a[a.length - 1]).filter(r => r.open && r.n < r.size);
-  $('#rooms').replaceChildren(...(list.length ? list.map(r => el('button', `Phòng ${r.code} của ${r.host} (${r.n}/${r.size})`, { onclick: () => { $('#code').value = r.code; enter(false); } })) : [el('p', 'Chưa có phòng trống.')]));
+  const all = Object.values(lob.presenceState()).map(a => a[a.length - 1]);
+  const col = (title, list, can, go) => {
+    const d = el('div', '');
+    d.append(el('h4', title), ...(list.length ? list.map(r => { const b = el('button', `Phòng ${r.code} của ${r.host}`, { disabled: !can(r), onclick: () => { $('#code').value = r.code; go(); } }); b.append(tag(r.uid), ` (${r.n}/${r.size})`); return b; }) : [el('p', 'Chưa có.')]));
+    return d;
+  };
+  $('#rooms').replaceChildren(
+    col('Phòng trống', all.filter(r => r.open), r => r.n < r.size, () => enter(false)),
+    col('Đã vào trận', all.filter(r => !r.open), () => isAdmin, () => { spec = true; enter(false); }));
+}
+var spec = false, isAdmin, specs = [];
+const verified = new Set();
+const watchers = () => specs.filter(a => verified.has(a.id));
+// Chỉ admin mới ghi được vào masoi_spectators nên chủ phòng dựa vào đó để xác minh
+function verify() {
+  specs.forEach(async a => {
+    if (verified.has(a.id)) return;
+    const { data } = await sb.from('masoi_spectators').select('peer_id').eq('code', room).eq('peer_id', a.id);
+    if (data?.length && G && !verified.has(a.id)) { verified.add(a.id); push(); }
+  });
+}
+function hello(name) {
+  const box = el('div', '', { className: 'hello' }), who = el('p', name);
+  who.append(el('span', 'admin', { className: 'adm' }));
+  box.append(el('h2', 'Admin đã ghé'), who);
+  document.body.append(box); SOUND.end();
+  setTimeout(() => box.remove(), 3000);
+}
+function adminClose() {
+  ask('Đóng phòng này?', 'Xác nhận', 'Từ chối', async () => {
+    const { error } = await sb.from('masoi_rooms').delete().eq('code', room);
+    if (error) return toast('Không đóng được phòng.');
+    send(order[0].id, { aclose: 1 });
+  });
 }
 if (window.sb) {
   lob = sb.channel('masoi-lobby', { config: { presence: { key: ID } } });
