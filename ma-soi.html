@@ -46,6 +46,18 @@ button,.back{background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;box-s
 @keyframes slash{to{scale:1 1}}
 @keyframes pounce{0%{opacity:0;translate:90px -70px;scale:2}30%,70%{opacity:1}100%{opacity:0;translate:-60px 40px;scale:1}}
 @keyframes twinkle{to{opacity:.25}}
+.menu{display:flex;align-items:center;justify-content:center;gap:14px;margin:20px 0}
+.menu>button{flex:none;min-width:130px;margin:0}
+#me{display:flex;align-items:center;gap:12px;width:260px;min-height:76px;padding:8px 14px;border-radius:16px;border:2px solid #f3d98b;background:linear-gradient(135deg,#2e1a5e,#140a2e);box-shadow:0 0 16px #a855f766;text-align:left;font-weight:700;overflow-wrap:anywhere}
+#me>div{min-width:0;font-size:17px}
+#me .av{flex:none;border:3px solid #a78bfa}
+@media(max-width:600px){.menu{flex-direction:column}.menu>button{width:260px}}
+button,.back{position:relative;overflow:hidden;transition:translate .2s,scale .1s,box-shadow .2s,filter .2s}
+button:hover,.back:hover{translate:0 -3px;filter:brightness(1.15);box-shadow:0 6px 20px #a855f7aa}
+button:active,.back:active{scale:.94}
+button:focus-visible,.back:focus-visible{outline:3px solid #f3d98b}
+button::after,.back::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,#0000 35%,#ffffff40 50%,#0000 65%);translate:-100% 0}
+button:hover::after,.back:hover::after,button:active::after{translate:100% 0;transition:translate .6s}
 </style>
 </head>
 <body>
@@ -55,8 +67,11 @@ button,.back{background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;box-s
   <a class="back" href="july-block.html">Về July Block</a>
   <h1>🌕<br>Đêm Trăng Tròn</h1>
   <p>🐺 🔮 🛡️ 🧪</p>
-  <p id="me">Đang lấy tài khoản…</p>
-  <button id="create">Tạo phòng</button><button id="join">Vào phòng</button>
+  <div class="menu">
+    <button id="create">Tạo phòng</button>
+    <div id="me">Đang lấy tài khoản…</div>
+    <button id="join">Vào phòng</button>
+  </div>
   <p id="codebox" hidden><input id="code" placeholder="Mã phòng 4 số" inputmode="numeric" maxlength="4"><button id="go">Vào</button></p>
   <p id="note" role="status"></p>
 </section>
