@@ -137,6 +137,9 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 .hello{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:16;width:min(320px,86vw);padding:18px;border-radius:20px;border:1px solid #ffffff66;background:#050b1ff5;box-shadow:0 0 30px #4da3ff66;text-align:center;pointer-events:none;animation:hello 3s both}
 .hello h2{margin:0 0 6px}.hello p{margin:0;font-size:18px;font-weight:700}
 @keyframes hello{0%{opacity:0;scale:.7}12%,85%{opacity:1;scale:1}100%{opacity:0;scale:.95}}
+#chat{z-index:20}
+#msg{-webkit-user-select:text!important;user-select:text!important;pointer-events:auto!important;touch-action:manipulation;min-height:44px;font-size:16px;background:#fff;color:#000}
+#chat>div:last-child{flex:none;gap:4px}#chat>button{flex:none}#log{min-height:0}
 </style>
 <link rel="stylesheet" href="ma-soi-mobile.css">
 </head>
@@ -936,6 +939,22 @@ if (window.sb) {
   lob.on('presence', { event: 'sync' }, drawRooms).subscribe(x => { if (x === 'SUBSCRIBED') { lobOn = true; drawRooms(); announce(); } });
 } else $('#rooms').textContent = 'Chưa kết nối được máy chủ.';
 $('#snd').addEventListener('click', () => mg && (mg.gain.value = quiet ? 0 : .012));
+</script>
+<script>
+// Đẩy khung chat lên trên bàn phím điện thoại
+(() => {
+  const v = window.visualViewport, box = document.querySelector('#chat');
+  if (!v) return;
+  const fit = () => {
+    const kb = Math.max(0, innerHeight - v.height - v.offsetTop);
+    const typing = document.activeElement?.id === 'msg';
+    box.style.bottom = typing && kb ? kb + 'px' : '';
+    box.style.height = typing ? Math.min(420, v.height - 12) + 'px' : '';
+  };
+  v.addEventListener('resize', fit); v.addEventListener('scroll', fit);
+  document.querySelector('#msg').addEventListener('focus', () => setTimeout(fit, 300));
+  document.querySelector('#msg').addEventListener('blur', () => setTimeout(fit, 300));
+})();
 </script>
 <script src="july-anim.js" defer></script>
 </body>
