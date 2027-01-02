@@ -1,0 +1,45 @@
+/* Giao diện gọn cho điện thoại */
+@media (max-width:600px){
+body{padding-left:8px;padding-right:8px;font-size:14px}
+h1{font-size:28px;margin:8px 0}
+#title{font-size:20px;padding:2px 14px;margin:4px 0}
+#info{margin:4px 0;font-size:13px}
+button,.back{padding:10px 14px;margin:3px;border-radius:10px}
+input{padding:10px;font-size:16px}
+
+/* Thanh trên cùng */
+.bar{gap:4px}
+.bar span{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.bar button{margin:0;padding:8px 10px;min-height:40px;font-size:13px}
+#room{font-size:13px;white-space:nowrap}
+
+/* Người chơi: 3 cột, thẻ dọc */
+#ring,#skill .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+#ring .card,#skill .card{flex-direction:column;justify-content:flex-start;width:100%;min-width:0;min-height:0;margin:0;padding:18px 4px;gap:4px;text-align:center;font-size:12px;border-radius:14px}
+#ring .card .av,#skill .card .av{width:44px;height:44px;font-size:20px}
+#ring .card>div,#skill .card>div{width:100%;align-items:center}
+#ring .card.mine::before{font-size:10px}
+.mi{top:3px;right:4px;font-size:13px}
+.kick{left:0;right:0;bottom:3px;text-align:center}
+
+/* Thanh hành động */
+.dock{padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.dock p{margin:2px;font-size:13px}
+.dock button{font-size:15px}
+
+/* Trang chủ */
+.menu{margin:10px 0;gap:8px}
+#me{min-height:64px}
+.panel,.rules{margin:8px auto;padding:10px;font-size:13px}
+.panel .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
+
+/* Kỹ năng, kết quả, chat */
+#skill{padding:14px 10px}
+.orb{margin:24px}
+.orb>button{width:130px;height:130px}
+.card.big{transform:scale(1.25);margin:24px}
+.num{font-size:64px}
+.list p{padding:6px 10px}
+#chat{left:0;right:0;bottom:0;width:100%;height:60%;border-radius:16px 16px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:340px){#ring,#skill .row{grid-template-columns:repeat(2,minmax(0,1fr))}}
