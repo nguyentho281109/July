@@ -62,6 +62,18 @@ button:hover::after,.back:hover::after,button:active::after{translate:100% 0;tra
 .card .av{flex:none;width:56px;height:56px}.card .paw{flex:none}.card>div{min-width:0;display:flex;flex-direction:column}
 .card.big{position:relative}
 #toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:12;width:max-content;max-width:92vw;padding:12px 20px;border-radius:14px;border:2px solid #f3d98b;background:#1c0f3a;font-weight:700;pointer-events:none;animation:rise .4s}
+#ring{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+#ring .card{width:100%;translate:none}
+#ring .card.sel{border:3px solid #f3d98b;scale:1.03}
+#ring .card.mine{border:3px solid #4ade80}
+.card small+small{color:#f3d98b}
+.dock{position:sticky;bottom:0;z-index:4;margin:0 -8px;padding:10px 8px calc(10px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;background:#0d0620f2}
+.dock p{margin:4px}.dock button{font-size:17px}
+#ask{font-weight:700;color:#f3d98b}
+#toast{bottom:auto;top:60px}
+#ring .card{padding-right:30px}
+.mi{position:absolute;top:5px;right:7px;font-size:17px;font-style:normal}
+.mi.on{filter:drop-shadow(0 0 6px #4ade80)}
 </style>
 </head>
 <body>
@@ -81,8 +93,8 @@ button:hover::after,.back:hover::after,button:active::after{translate:100% 0;tra
 </section>
 <section id="game" hidden>
   <div class="bar"><button id="quit">Thoát</button><b id="room"></b><span><button id="snd">🔊</button><button id="mic">Tắt mic</button></span></div>
-  <h2 id="title"></h2><p id="info" role="status"></p><p id="ask"></p>
-  <div class="row" id="ring"></div><div id="btns"></div><p><small id="hear"></small></p>
+  <h2 id="title"></h2><p id="info" role="status"></p>
+  <div class="row" id="ring"></div><div class="dock"><p id="ask"></p><p id="count"></p><div id="btns"></div><small id="hear"></small></div>
 </section>
 </main>
 <div id="ov" hidden></div>
@@ -133,7 +145,7 @@ async function enter(host) {
   setTimeout(() => { if (ch === mine && !view) leave('Không thấy phòng này.'); }, 7000);
 }
 function leave(msg) {
-  clearTimeout(timer); clearInterval(spin); shown = sel = turnKey = lastNote = null; $('#toast').hidden = true; $('#ov').hidden = true; document.body.className = '';
+  clearTimeout(timer); clearInterval(spin); clearTimeout(ovTimer); clearInterval(clock); $('#ring').replaceChildren(); $('#btns').sig = ''; micSent = false; shown = sel = turnKey = lastNote = null; $('#toast').hidden = true; $('#ov').hidden = true; document.body.className = '';
   if (ch) sb.removeChannel(ch);
   Object.values(peers).forEach(p => { p.pc.close(); p.audio.srcObject = null; });
   stream?.getTracks().forEach(t => t.stop());
@@ -205,9 +217,10 @@ function targets(me) {
 function go(ph) {
   clearTimeout(timer);
   G.phase = ph; G.picks = {}; G.mode = null; G.step++;
-  if (ph === 'deal') return later(9000);
+  if (ph === 'deal') return later(9000 + G.p.length * 700);
   if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(4000); }
   if (ph === 'dawn' || ph === 'exec') return later(5500);
+  if (ph === 'vote') { G.ends = Date.now() + 60000; return later(60000); }
   if (NIGHT.includes(ph)) {
     if (!G.p.some(x => x.role === ph)) return next();
     if (!actors().length) later(5000); // vẫn chờ để không lộ vai đã chết
@@ -283,6 +296,7 @@ const tell = (id, text) => (G.note ||= {})[id] = { n: ++noteId, text };
 function act(from, a) {
   const me = G && find(from);
   if (!me) return;
+  if (a.k === 'mic') { me.mic = !!a.on; return push(); }
   if (a.k === 'start') { if (from !== ID || G.phase !== 'lobby') return; start(); }
   else if (a.k === 'again') { if (from !== ID) return; G = null; return hostSync(order.slice(0, 8)); }
   else if (a.k === 'poison') { if (G.phase !== 'phuthuy' || !actors().includes(me) || !G.poison) return; G.mode = 'poison'; tell(from, '☠️ Đã lấy lọ độc, chạm vào một người.'); }
@@ -304,7 +318,7 @@ function act(from, a) {
 }
 function viewFor(id) {
   const me = find(id) || { id, alive: false }, ph = G.phase, wolf = me.role === 'soi', mine = actors().includes(me), btns = [];
-  const open = ph === 'end' || (me.alive && ['dawn', 'vote', 'exec'].includes(ph));
+  const open = ph === 'vote' && me.alive;
   let ask = '';
   if (ph === 'soi') ask = mine ? 'Bạn là Sói: cùng đồng đội chọn một người để cắn.' : 'Sói đang thức…';
   if (ph === 'tientri') ask = mine ? 'Bạn là Tiên tri: chọn một người để soi xem có phải Sói không.' : 'Tiên tri đang thức…';
@@ -318,7 +332,7 @@ function viewFor(id) {
       btns.push(['skip', 'Xong lượt']);
     }
   }
-  if (ph === 'vote') { ask = mine ? 'Thảo luận, rồi chạm vào một người để bình chọn.' : ''; if (mine) btns.push(['skip', 'Phiếu trắng']); }
+  if (ph === 'vote') { ask = !mine ? 'Bạn đã chết, chỉ được xem.' : G.picks[id] ? 'Đã bỏ phiếu. Muốn đổi thì chọn người khác.' : '① Chạm vào một người  ② Bấm ✅ Bình chọn'; if (mine) btns.push(['skip', 'Phiếu trắng']); }
   if (id === ID && ph === 'lobby') { if (G.p.length >= 4) btns.push(['start', 'Bắt đầu']); else ask = 'Cần ít nhất 4 người.'; }
   if (id === ID && ph === 'end') btns.push(['again', 'Chơi lại']);
   const can = targets(me).map(x => x.id);
@@ -329,11 +343,14 @@ function viewFor(id) {
     title: { lobby: `Phòng chờ (${G.p.length}/8)`, deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', end: G.msg }[ph] || `Đêm ${G.day}`,
     info: [me.role && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id]].filter(Boolean).join(' '),
     me: me.num, note: G.note?.[id],
+    left: ph === 'vote' ? Math.ceil((G.ends - Date.now()) / 1000) : 0,
+    voted: ph === 'vote' ? `${Object.keys(G.picks).length}/${alive().length} người đã bỏ phiếu` : '',
+    myPick: G.picks[id] || null,
     out: ph === 'dawn' || ph === 'exec' ? G.out.map(i => card(find(i))) : [],
     players: G.p.map(x => {
       const show = ph === 'end' || x.id === id || (wolf && x.role === 'soi');
       const c = card(x), n = Object.values(G.picks).filter(v => v === x.id).length;
-      return { ...c, role: show ? c.role : '', red: wolf && c.wolf, wolf: false, can: can.includes(x.id), votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
+      return { ...c, role: show ? c.role : '', red: wolf && c.wolf, wolf: false, can: can.includes(x.id), mic: ph === 'vote' && x.alive && !!x.mic, voters: ph === 'vote' ? Object.entries(G.picks).filter(e => e[1] === x.id).map(e => find(e[0]).name).join(', ') : '', votes: (ph === 'vote' || (ph === 'soi' && wolf)) ? n : 0 };
     })
   };
 }
@@ -345,7 +362,7 @@ function push() {
 }
 
 // ---- Âm thanh & thông báo ----
-let ac, quiet = false, lastNote, turnKey, toastTimer;
+let ac, clock, ovTimer, quiet = false, lastNote, turnKey, toastTimer;
 addEventListener('pointerdown', () => { try { ac ||= new AudioContext(); ac.resume(); } catch (e) {} });
 function tone(from, to, dur, wait = 0, type = 'sine', vol = .15) {
   if (!ac || quiet) return;
@@ -354,11 +371,17 @@ function tone(from, to, dur, wait = 0, type = 'sine', vol = .15) {
   g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.08, dur / 3)); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
 }
+function scratch(wait) {
+  if (!ac || quiet) return;
+  const buf = ac.createBuffer(1, ac.sampleRate * .15, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buf; g.gain.value = .5; src.connect(g).connect(ac.destination); src.start(ac.currentTime + wait);
+}
 const SOUND = {
-  deal: () => { for (let i = 0; i < 25; i++) tone(700, 500, .06, i * .12, 'square', .05); },
   sleep: () => { tone(300, 620, .9, 0, 'triangle'); tone(620, 280, 1.6, .9, 'triangle'); }, // sói hú
   dawn: () => [523, 659, 784].forEach((f, i) => tone(f, f, .5, i * .2)),
-  kill: () => [1.3, 1.45, 1.6].forEach(w => tone(900, 60, .14, w, 'sawtooth', .2)),
+  kill: () => { tone(160, 70, 1, .5, 'sawtooth', .35); [1.3, 1.45, 1.6].forEach(w => scratch(w)); tone(110, 35, .8, 1.8, 'sine', .5); }, // gầm, cào, gục
   vote: () => { tone(880, 870, 1.2); tone(880, 870, 1.2, .5); },
   exec: () => { tone(120, 40, .6, 0, 'sine', .4); tone(100, 35, 1, .6, 'sine', .4); },
   turn: () => { tone(660, 660, .15); tone(990, 990, .3, .15); },
@@ -377,7 +400,7 @@ function effects() {
     turnKey = key;
     SOUND[view.phase]?.();
     if (view.phase === 'dawn' && view.out.length) SOUND.kill();
-    if (NIGHT.includes(view.phase) && (view.btns.length || view.players.some(p => p.can))) { SOUND.turn(); toast('🌙 Đến lượt bạn!'); }
+    if (NIGHT.includes(view.phase) && (view.btns.length || view.players.some(p => p.can))) { SOUND.turn(); }
   }
   if (view.note && view.note.n !== lastNote) { lastNote = view.note.n; SOUND.skill(); toast(view.note.text); }
 }
@@ -390,29 +413,39 @@ function card(p, tag = 'div') {
   const c = el(tag, '', { className: 'card' });
   const t = el('div', '');
   t.append(el('b', (p.num ? p.num + '. ' : '') + p.name, { className: p.red ? 'red' : '' }), el('small', [p.role, p.votes && p.votes + ' phiếu'].filter(Boolean).join(', ')));
+  if (p.voters) t.append(el('small', '🗳️ ' + p.voters));
   c.append(face(p), t);
   return c;
 }
 function overlay() {
   const key = view.phase + view.step;
   if (key === shown) return;
-  shown = key; clearInterval(spin);
+  shown = key; clearInterval(spin); clearTimeout(ovTimer);
   const o = $('#ov');
   o.className = ''; o.replaceChildren();
-  o.hidden = !['deal', 'sleep', 'dawn', 'exec'].includes(view.phase);
+  o.hidden = !['deal', 'sleep', 'dawn', 'exec', 'vote', ...NIGHT].includes(view.phase);
+  const notice = { baove: '🛡️ Bảo vệ thức dậy', soi: '🐺 Sói thức dậy', phuthuy: '🧪 Phù thủy thức dậy', tientri: '🔮 Tiên tri thức dậy', vote: '🗳️ Đến giờ bình chọn' }[view.phase];
+  if (notice) {
+    const mine = view.players.some(p => p.can) || view.btns.length;
+    o.append(el('h2', notice), el('p', view.phase === 'vote' ? 'Mic đã mở cho người còn sống.' : mine ? 'Đến lượt bạn!' : 'Bạn hãy nhắm mắt chờ.'));
+    ovTimer = setTimeout(() => o.hidden = true, 2500);
+  }
   if (view.phase === 'sleep') o.append(el('h2', '🌙 Mọi người đi ngủ'), el('p', 'Mic đã tắt. Chờ đến lượt của bạn.'));
   if (view.phase === 'deal') {
     const n = el('div', '', { className: 'num' });
     o.append(el('h2', 'Đang bốc số'), n);
-    let t = 0;
+    let t = 0, shownRows = 0;
+    const list = el('div', '', { className: 'list' }), head = el('h2', 'Đang bốc số');
     spin = setInterval(() => {
-      n.textContent = 1 + Math.random() * view.players.length | 0;
-      if (++t < 35) return;
-      clearInterval(spin);
-      const list = el('div', '', { className: 'list' });
-      list.append(...view.players.map((_, i) => el('p', i + 1 === view.me ? `${i + 1}: ${view.players.find(p => p.num === i + 1).role} (bạn)` : `${i + 1}: ?`, { className: i + 1 === view.me ? 'me' : '' })));
-      o.replaceChildren(el('h2', `Số của bạn là ${view.me}`), list);
+      if (++t < 35) { n.textContent = 1 + Math.random() * view.players.length | 0; tone(900, 500, .07, 0, 'square', .18); return; }
+      if (t === 35) { head.textContent = `Số của bạn là ${view.me}`; o.replaceChildren(head, list); }
+      if ((t - 35) % 7) return;
+      const num = ++shownRows, mine = num === view.me;
+      list.append(el('p', mine ? `${num}: ${view.players.find(p => p.num === num).role} (bạn)` : `${num}: ❔ bí mật`, { className: mine ? 'me' : '' }));
+      tone(500 + num * 80, 500 + num * 80, .18, 0, 'triangle', .25);
+      if (num === view.players.length) clearInterval(spin);
     }, 90);
+    o.replaceChildren(head, n);
   }
   if (view.phase === 'dawn') {
     o.append(el('h2', view.out.length ? 'Trời sáng, có người đã chết' : 'Trời sáng, đêm qua bình yên'));
@@ -441,29 +474,51 @@ function render() {
   // mic: khóa ban đêm, tự mở lại khi tới lượt nói
   const t = stream?.getAudioTracks()[0], lock = !view.talk.length;
   if (t && lock !== locked) { t.enabled = !lock; locked = lock; }
-  $('#mic').hidden = ['lobby', 'deal'].includes(view.phase);
-  micText();
+    micText();
   $('#hear').textContent = lock ? 'Mic đang khóa' : '';
   $('#title').textContent = view.title;
   $('#info').textContent = view.info;
   $('#ask').textContent = view.ask;
   if (!view.players.some(p => p.id === sel && p.can)) sel = null;
-  $('#ring').replaceChildren(...view.players.map(p => {
+  // chỉ thay thẻ nào đổi, để không mất cú bấm khi người khác vừa bỏ phiếu
+  const ring = $('#ring'), old = [...(ring.children || [])];
+  const cards = view.players.map(p => {
     const b = card(p, 'button');
-    b.className = `card${p.can ? ' can' : ''}${sel === p.id ? ' sel' : ''}${p.alive ? '' : ' dead'}`;
-    b.onclick = () => { if (!p.can) return; if (view.phase !== 'vote') return doAct({ t: p.id }); sel = p.id; render(); };
+    b.className = `card${p.can ? ' can' : ''}${sel === p.id ? ' sel' : ''}${view.myPick === p.id ? ' mine' : ''}${p.alive ? '' : ' dead'}`;
+    b.onclick = () => { if (p.can) { sel = p.id; render(); } };
+    b.append(el('i', p.mic ? '🎙️' : '🔇', { className: p.mic ? 'mi on' : 'mi', title: p.mic ? 'Đang bật mic' : 'Đang tắt mic' }));
+    b.sig = JSON.stringify([p, b.className]);
     return b;
-  }));
-  const btns = view.btns.map(([k, label]) => el('button', label, { onclick: () => doAct({ k }) }));
-  const pick = view.players.find(p => p.id === sel);
-  if (pick) btns.unshift(el('button', '🗳️ Bình chọn ' + pick.name, { onclick: () => { sel = null; doAct({ t: pick.id }); } }));
-  $('#btns').replaceChildren(...btns);
+  });
+  if (old.length !== cards.length) ring.replaceChildren(...cards);
+  else cards.forEach((b, i) => { if (old[i].sig !== b.sig) old[i].replaceWith(b); });
+  const btnSig = JSON.stringify([view.btns, sel, view.phase, view.step]), box = $('#btns');
+  if (box.sig !== btnSig) {
+    box.sig = btnSig;
+    const btns = view.btns.map(([k, label]) => el('button', label, { onclick: () => { sel = null; doAct({ k }); } }));
+    const pick = view.players.find(p => p.id === sel);
+    const verb = { vote: '🗳️ Bình chọn', soi: '🐺 Cắn', baove: '🛡️ Bảo vệ', tientri: '🔮 Soi', phuthuy: '☠️ Đầu độc' }[view.phase];
+    if (pick) btns.unshift(el('button', `✅ ${verb} ${pick.name}`, { onclick: () => { sel = null; doAct({ t: pick.id }); render(); } }));
+    box.replaceChildren(...btns);
+  }
+  clearInterval(clock);
+  const end = Date.now() + view.left * 1000;
+  const count = () => $('#count').textContent = view.phase === 'vote' ? `⏳ ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} giây, ${view.voted}` : '';
+  count();
+  if (view.phase === 'vote') clock = setInterval(count, 500);
   overlay();
   effects();
+  report();
+}
+// báo cho cả phòng biết mic mình đang bật hay tắt
+let micSent = false;
+function report() {
+  const on = !locked && !!stream?.getAudioTracks()[0]?.enabled;
+  if (on !== micSent) { micSent = on; doAct({ k: 'mic', on }); }
 }
 function micText() {
   const t = stream?.getAudioTracks()[0];
-  $('#mic').textContent = !t ? 'Không có mic' : t.enabled ? 'Tắt mic' : 'Bật mic';
+  $('#mic').textContent = !t ? 'Không có mic' : locked ? '🔒 Mic khóa' : t.enabled ? '🎙️ Tắt mic' : '🔇 Bật mic';
 }
 $('#create').onclick = () => enter(true);
 $('#join').onclick = () => $('#codebox').hidden = false;
@@ -472,7 +527,9 @@ $('#quit').onclick = () => leave();
 $('#snd').onclick = () => { quiet = !quiet; $('#snd').textContent = quiet ? '🔇' : '🔊'; };
 $('#mic').onclick = () => {
   const t = stream?.getAudioTracks()[0];
-  if (t && !locked) { t.enabled = !t.enabled; micText(); }
+  if (!t) return;
+  if (locked) return toast('🔒 Chỉ nói được lúc bình chọn.');
+  t.enabled = !t.enabled; micText(); report();
 };
 </script>
 </body>
