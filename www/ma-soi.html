@@ -140,6 +140,12 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 #chat{z-index:20}
 #msg{-webkit-user-select:text!important;user-select:text!important;pointer-events:auto!important;touch-action:manipulation;min-height:44px;font-size:16px;background:#fff;color:#000}
 #chat>div:last-child{flex:none;gap:4px}#chat>button{flex:none}#log{min-height:0}
+.runmoon{position:fixed;left:0;top:0;font-size:52px;font-style:normal;line-height:1;pointer-events:none;visibility:hidden;filter:drop-shadow(0 0 14px #fdf3c4) drop-shadow(0 0 34px #a855f7);animation:runmoon 1.25s linear 4}
+@keyframes runmoon{0%{visibility:visible;transform:translate(8px,8px)}25%{visibility:visible;transform:translate(calc(100vw - 64px),8px) rotate(90deg)}50%{visibility:visible;transform:translate(calc(100vw - 64px),calc(100dvh - 64px)) rotate(180deg)}75%{visibility:visible;transform:translate(8px,calc(100dvh - 64px)) rotate(270deg)}100%{visibility:visible;transform:translate(8px,8px) rotate(360deg)}}
+#ov.warp{overflow:hidden}#ov.warp>h2,#ov.warp>p{position:relative;animation:arrive 1.8s ease-out both}
+#ov .ring{position:absolute;left:50%;top:50%;width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;border:2px solid #a78bfa88;box-shadow:0 0 30px #4da3ff66,inset 0 0 30px #a855f766;pointer-events:none;opacity:0;animation:warp 2.4s ease-in 2}
+@keyframes warp{0%{opacity:0;scale:.05;rotate:0deg}30%{opacity:.7}100%{opacity:0;scale:2.4;rotate:90deg}}
+@keyframes arrive{from{opacity:0;scale:1.5;filter:blur(10px)}}
 </style>
 <link rel="stylesheet" href="ma-soi-mobile.css">
 </head>
@@ -254,7 +260,6 @@ async function enter(host) {
 }
 function leave(msg) {
   closeRoom();
-  stopVoice();
   clearTimeout(timer); clearInterval(spin); clearTimeout(ovTimer); clearInterval(clock); $('#ring').replaceChildren(); $('#btns').sig = ''; micSent = false; shown = sel = turnKey = lastNote = null; $('#toast').hidden = true; $('#ov').hidden = true; document.body.className = '';
   if (ch) sb.removeChannel(ch);
   Object.values(peers).forEach(p => { p.pc.close(); p.audio.srcObject = null; });
@@ -353,7 +358,7 @@ function go(ph) {
   clearTimeout(timer);
   G.phase = ph; G.picks = {}; G.mode = null; G.step++;
   if (ph === 'hush') return later(4500);
-  if (ph === 'story') return later(20000);
+  if (ph === 'story') return later(30000);
   if (ph === 'deal') return later(9000 + G.p.length * 700);
   if (ph === 'sleep') { G.day++; G.victim = G.guard = G.killed = G.tie = null; G.saved = false; G.msg = ''; return later(8000); }
   if (['dawn', 'exec', 'shot'].includes(ph)) return later(ph === 'dawn' ? 12000 : 8000);
@@ -588,7 +593,9 @@ const STORY = [
   ['village', 'Thơ', 'Đã hai tuần rồi, dân làng cứ lần lượt biến mất…'],
   ['claw', 'Toàn', 'Đêm qua tôi thấy vết móng vuốt trước cửa.'],
   ['eyes', 'Thơ', 'Vậy là Sói đang ở giữa chúng ta.'],
-  ['moon', 'Toàn', 'Trăng lại tròn rồi. Đừng tin ai cả.']
+  ['moon', 'Toàn', 'Trăng lại tròn rồi. Đừng tin ai cả.'],
+  ['forest', 'Thơ', 'Tiếng hú từ khu rừng mỗi đêm một gần hơn…'],
+  ['fire', 'Toàn', 'Phải tìm ra Sói trước khi chẳng còn ai sống sót.']
 ];
 function scene(k) {
   const house = (x, y) => `<path d="M${x} ${y}l35-30 35 30v50h-70z" fill="#050a1c"/><rect x="${x + 27}" y="${y + 14}" width="16" height="16" fill="#ffd36b"/>`;
@@ -598,45 +605,16 @@ function scene(k) {
     claw: `<rect x="95" y="30" width="130" height="170" rx="60" fill="#3b2314"/><circle cx="200" cy="125" r="6" fill="#d9a441"/><path d="M125 70l45 90M148 62l45 90M171 58l40 82" stroke="#ff2a3d" stroke-width="7" stroke-linecap="round"/>`,
     eyes: `${man(60)}${man(125)}${man(195)}${man(260)}<path d="M180 128l11 4-11 3zM210 128l-11 4 11 3z" fill="#ff2a3d"/>`,
     moon: `<circle cx="160" cy="80" r="62" fill="#fdf3c4"/><path d="M0 200V165q80-30 130 0t190-10v45z" fill="#02050f"/><path d="M135 160l8-35 5-22 9 16 14-30 2 22-10 14 8 35z" fill="#02050f"/>`
+    ,forest: `<circle cx="70" cy="45" r="22" fill="#fdf3c4"/>${[20, 70, 120, 200, 250, 295].map((x, i) => `<path d="M${x} ${60 + i % 3 * 18}l32 140h-64z" fill="#050a1c"/>`).join('')}<path d="M145 150l12 4-12 3zM180 150l-12 4 12 3z" fill="#ff2a3d"/>`,
+    fire: `${man(60)}${man(260)}${man(105)}${man(215)}<path d="M160 100q35 40 20 70h-40q-18-30 5-48 0 18 10 20-8-22 5-42z" fill="#ff8a2a"/><path d="M130 180l60-14M130 166l60 14" stroke="#5a3418" stroke-width="9"/>`
   }[k];
   return `<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#122a63"/>${art}</svg>`;
-}
-// Giọng đọc: dùng thoai1.mp3 … thoai4.mp3 (người thật thu), thiếu file thì dùng giọng máy
-let voiceSrc, voiceId = 0;
-function stopVoice() {
-  voiceId++;
-  try { voiceSrc?.stop(); } catch (e) {}
-  voiceSrc = null;
-  window.speechSynthesis?.cancel();
-}
-async function voice(n, who, line) {
-  stopVoice();
-  if (quiet) return;
-  const id = voiceId;
-  try {
-    const res = await fetch(`thoai${n}.mp3`);
-    if (!res.ok || !ac) throw 0;
-    const buf = await ac.decodeAudioData(await res.arrayBuffer());
-    if (id !== voiceId) return;
-    voiceSrc = ac.createBufferSource();
-    voiceSrc.buffer = buf; voiceSrc.connect(ac.destination); voiceSrc.start();
-  } catch (e) {
-    if (id !== voiceId || !window.speechSynthesis) return;
-    const u = new SpeechSynthesisUtterance(line);
-    u.lang = 'vi-VN';
-    const vi = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith('vi'));
-    const male = who === 'Toàn';
-    const pick = vi.find(v => (male ? /nam ?minh|\bmale/i : /hoai ?my|linh|female/i).test(v.name));
-    u.voice = pick || vi[0] || null;
-    u.pitch = male ? (pick ? 1 : .6) : 1.15;
-    speechSynthesis.speak(u);
-  }
 }
 function overlay() {
   if (view.spec) return $('#ov').hidden = true;
   const key = view.phase + view.step;
   if (key === shown) return;
-  shown = key; clearInterval(spin); clearTimeout(ovTimer); stopVoice();
+  shown = key; clearInterval(spin); clearTimeout(ovTimer); 
   const o = $('#ov');
   o.className = ''; o.replaceChildren();
   o.hidden = !['hush', 'story', 'deal', 'sleep', 'dawn', 'exec', 'vote', 'end', 'thosan', 'shot', ...NIGHT].includes(view.phase);
@@ -664,10 +642,22 @@ function overlay() {
       cap.append(el('b', who), el('span', line));
       box.append(cap);
       o.replaceChildren(box);
-      voice(i + 1, who, line);
       if (++i === STORY.length) clearInterval(spin);
     };
     show(); spin = setInterval(show, 5000);
+  }
+  if (view.phase === 'sleep') for (let n = 0; n < 4; n++) {
+    const m = el('i', '🌕', { className: 'runmoon' });
+    m.style.animationDelay = `${n * .09}s`; m.style.opacity = 1 - n * .24;
+    o.append(m);
+  }
+  if (view.phase === 'sleep') {
+    o.className = 'warp';
+    for (let n = 0; n < 6; n++) {
+      const ring = el('i', '', { className: 'ring' });
+      ring.style.animationDelay = `${n * .4}s`;
+      o.append(ring);
+    }
   }
   if (view.phase === 'sleep') o.append(el('h2', '🌙 Mọi người đi ngủ'), el('p', 'Mic đã tắt. Chờ đến lượt của bạn.'), el('p', 'Thứ tự: Thần tình yêu (đêm đầu) → Bảo vệ → Sói → Phù thủy → Tiên tri → Trời sáng → Bàn luận và bỏ phiếu.'));
   if (view.phase === 'deal') {
