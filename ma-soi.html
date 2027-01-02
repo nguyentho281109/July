@@ -153,7 +153,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
     <div id="me">Đang lấy tài khoản…</div>
     <button id="join">Vào phòng</button>
   </div>
-  <div id="sizebox" class="panel" hidden><label>Số người chơi <input id="size" type="number" min="4" max="20" value="8"></label><label>Số sói <input id="wolves" type="number" min="1" max="9" value="2"></label><label>Giây bình chọn <input id="tvote" type="number" min="30" max="300" value="60"></label><div class="row"><label><input type="checkbox" data-r="tientri" checked> 🔮 Tiên tri</label><label><input type="checkbox" data-r="baove" checked> 🛡️ Bảo vệ</label><label><input type="checkbox" data-r="phuthuy" checked> 🧪 Phù thủy</label><label><input type="checkbox" data-r="thosan" checked> 🏹 Thợ săn</label><label><input type="checkbox" data-r="cupid" checked> 💘 Tình yêu</label></div><button id="make">Tạo mã phòng</button></div>
+  <div id="sizebox" class="panel" hidden><label>Số người chơi <input id="size" type="number" min="4" max="20" value="8"></label><label>Số sói <input id="wolves" type="number" min="1" max="9" value="2"></label><div class="row"><label><input type="checkbox" data-r="tientri" checked> 🔮 Tiên tri</label><label><input type="checkbox" data-r="baove" checked> 🛡️ Bảo vệ</label><label><input type="checkbox" data-r="phuthuy" checked> 🧪 Phù thủy</label><label><input type="checkbox" data-r="thosan" checked> 🏹 Thợ săn</label><label><input type="checkbox" data-r="cupid" checked> 💘 Tình yêu</label></div><button id="make">Tạo mã phòng</button></div>
   <p id="codebox" hidden><input id="code" placeholder="Mã phòng 4 số" inputmode="numeric" maxlength="4"><button id="go">Vào</button></p>
   <p id="note" role="status"></p>
   <details class="rules"><summary>📜 Luật chơi</summary><ol>
@@ -165,7 +165,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 <li>🏹 <b>Thợ săn</b>: khi chết được bắn theo một người.</li>
 <li>💘 <b>Thần tình yêu</b>: đêm đầu ghép đôi 2 người. Một người chết thì người kia chết theo, và không được bỏ phiếu loại nhau. Nếu cặp đôi gồm 1 Sói, 1 phe dân và chỉ còn hai người họ sống, họ thắng.</li>
 <li>🧑‍🌾 <b>Dân làng:</b> số người còn lại, thảo luận và bỏ phiếu.</li>
-<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi vai phải dùng kỹ năng hoặc bỏ qua thì mới tới lượt tiếp theo). <b>Ngày:</b> bỏ phiếu 60 giây, hoà thì bầu lại một lần.</li>
+<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi vai phải dùng kỹ năng hoặc bỏ qua thì mới tới lượt tiếp theo). <b>Ngày:</b> bỏ phiếu 120 giây, hoà thì bầu lại một lần.</li>
 <li>Người chết vẫn nghe được, nhưng không nói và không bỏ phiếu.</li></ol></details>
   <div class="panel"><h3>Danh sách phòng</h3><div id="rooms">Đang tải…</div></div>
 </section>
@@ -182,7 +182,7 @@ input{background:#fff;color:#000}input[type=number]{width:80px}input[type=checkb
 <li>🏹 <b>Thợ săn</b>: khi chết được bắn theo một người.</li>
 <li>💘 <b>Thần tình yêu</b>: đêm đầu ghép đôi 2 người. Một người chết thì người kia chết theo, và không được bỏ phiếu loại nhau. Nếu cặp đôi gồm 1 Sói, 1 phe dân và chỉ còn hai người họ sống, họ thắng.</li>
 <li>🧑‍🌾 <b>Dân làng:</b> số người còn lại, thảo luận và bỏ phiếu.</li>
-<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi vai phải dùng kỹ năng hoặc bỏ qua thì mới tới lượt tiếp theo). <b>Ngày:</b> bỏ phiếu 60 giây, hoà thì bầu lại một lần.</li>
+<li><b>Đêm:</b> Thần tình yêu, Bảo vệ, Sói, Phù thủy, Tiên tri (mỗi vai phải dùng kỹ năng hoặc bỏ qua thì mới tới lượt tiếp theo). <b>Ngày:</b> bỏ phiếu 120 giây, hoà thì bầu lại một lần.</li>
 <li>Người chết vẫn nghe được, nhưng không nói và không bỏ phiếu.</li></ol></details><div class="dock"><div class="time"><i id="bar"></i></div><p id="ask"></p><p id="count"></p><div id="btns"></div><small id="hear"></small></div>
 </section>
 </main>
@@ -495,7 +495,7 @@ function viewFor(id, watch) {
   const can = targets(me).map(x => x.id);
   const card = x => ({ id: x.id, uid: x.uid, name: x.name, av: x.av, num: x.num, alive: x.alive, role: x.role && ROLE[x.role], wolf: x.role === 'soi' });
   return {
-    phase: ph, step: G.step, dur: (opt.vote || 60000) / 1000, day: ['dawn', 'vote', 'exec', 'thosan', 'shot'].includes(ph), ask, btns,
+    phase: ph, step: G.step, dur: (opt.vote || 120000) / 1000, day: ['dawn', 'vote', 'exec', 'thosan', 'shot'].includes(ph), ask, btns,
     spec: !!watch, open, talk: open ? [...order.slice(0, order[0].size || 20), ...watchers()].map(x => x.id).filter(x => x !== id) : [],
     title: { lobby: `Phòng chờ (${G.p.length}/${order[0].size || 20})`, hush: 'Im lặng', story: 'Cốt truyện', deal: 'Chia số', sleep: 'Đi ngủ', dawn: 'Trời sáng', vote: `Ngày ${G.day}: bình chọn`, exec: 'Kết quả', thosan: 'Thợ săn', shot: 'Phát súng cuối', end: G.msg }[ph] || `Đêm ${G.day}`,
     info: [me.role && ph !== 'hush' && ph !== 'story' && `Số ${me.num}. Bạn là ${ROLE[me.role]}.`, ph !== 'end' && G.msg, G.seen[id], !watch && watchers().length && 'Admin đang theo dõi phòng (nghe mic, xem chat).', G.love?.includes(id) && `💘 Bạn đang yêu ${find(G.love.find(i => i !== id))?.name || '…'}.`].filter(Boolean).join(' '),
@@ -748,7 +748,7 @@ $('#mic').onclick = () => {
 let opt = {}, room, skStep, skSig, hideStep, picking = false, mg;
 const banned = new Set();
 const SK = { cupid: ['💘', 'Ghép đôi', '#ff5fa2', '💗'], baove: ['🛡️', 'Bảo vệ', '#4da3ff'], soi: ['🐺', 'Cắn người', '#e5384a', '🩸'], phuthuy: ['☠️', 'Giết người', '#4fd69c'], tientri: ['🔮', 'Soi người', '#8f7bff', '✨'], thosan: ['🏹', 'Bắn người', '#ffb347', '💥'], vote: ['🗳️', 'Bình chọn', '#ffffff'], save: ['💚', 'Cứu người', '#4fd69c', '✨'] };
-const readOpt = () => ({ wolves: +$('#wolves').value || 1, vote: Math.min(300, Math.max(30, +$('#tvote').value || 60)) * 1000, roles: [...document.querySelectorAll('[data-r]:checked')].map(x => x.dataset.r) });
+const readOpt = () => ({ wolves: +$('#wolves').value || 1, vote: 120000, roles: [...document.querySelectorAll('[data-r]:checked')].map(x => x.dataset.r) });
 function fx(k) {
   const [icon, , color, bit] = SK[k], f = el('div', '', { className: 'fx' });
   f.style.setProperty('--c', color); f.append(el('b', icon));
