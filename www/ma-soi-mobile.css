@@ -1,45 +1,64 @@
 /* Giao diện gọn cho điện thoại */
 @media (max-width:600px){
-body{padding-left:8px;padding-right:8px;font-size:14px}
-h1{font-size:28px;margin:8px 0}
-#title{font-size:20px;padding:2px 14px;margin:4px 0}
-#info{margin:4px 0;font-size:13px}
-button,.back{padding:10px 14px;margin:3px;border-radius:10px}
+body,body.day{justify-content:flex-start;padding-left:12px;padding-right:12px;font-size:15px}
+h1{font-size:28px;margin:6px 0}
+h1 br{display:none}
+button,.back{min-height:44px;padding:10px 14px;margin:3px;border-radius:12px}
 input{padding:10px;font-size:16px}
 
+/* Trang chủ: tài khoản ở trên, 2 nút ngang bên dưới */
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#me{grid-column:1/-1;order:-1;width:100%;min-height:68px;margin:0;justify-content:center}
+.menu>button{width:100%;min-width:0;min-height:52px;margin:0;font-size:16px}
+.panel,.rules{width:100%;margin:10px auto;padding:12px;font-size:14px}
+.rules summary{min-height:28px}
+.rules ol{padding-left:20px;margin:8px 0 0}
+.panel>label{min-height:48px;gap:10px}
+.panel .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;text-align:left}
+#make{width:100%}
+#codebox{display:flex;gap:8px}
+#code{flex:1;min-width:0}
+#rooms{gap:6px}
+
 /* Thanh trên cùng */
-.bar{gap:4px}
-.bar span{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
-.bar button{margin:0;padding:8px 10px;min-height:40px;font-size:13px}
-#room{font-size:13px;white-space:nowrap}
+.bar{gap:6px}
+.bar span{display:flex;gap:4px}
+.bar button{min-height:40px;margin:0;padding:6px 10px;font-size:13px}
+#room{font-size:14px;white-space:nowrap}
+#title{display:block;font-size:22px;margin:8px 0 4px;padding:4px}
+#info{margin:4px 0 8px;font-size:14px}
 
 /* Người chơi: 3 cột, thẻ dọc */
-#ring,#skill .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
-#ring .card,#skill .card{flex-direction:column;justify-content:flex-start;width:100%;min-width:0;min-height:0;margin:0;padding:18px 4px;gap:4px;text-align:center;font-size:12px;border-radius:14px}
-#ring .card .av,#skill .card .av{width:44px;height:44px;font-size:20px}
+#ring,#skill .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#ring .card,#skill .card{flex-direction:column;justify-content:flex-start;width:100%;min-width:0;min-height:112px;margin:0;padding:12px 4px 20px;gap:6px;text-align:center;font-size:13px;line-height:1.3;border-radius:14px}
+#ring .card .av,#skill .card .av{width:48px;height:48px;font-size:20px}
 #ring .card>div,#skill .card>div{width:100%;align-items:center}
-#ring .card.mine::before{font-size:10px}
-.mi{top:3px;right:4px;font-size:13px}
-.kick{left:0;right:0;bottom:3px;text-align:center}
+#ring .card.mine::before{font-size:11px}
+.mi{top:4px;right:5px;font-size:13px}
+.kick{left:0;right:0;bottom:4px;text-align:center}
 
-/* Thanh hành động */
-.dock{padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
-.dock p{margin:2px;font-size:13px}
-.dock button{font-size:15px}
+/* Thanh hành động dưới đáy */
+.dock{margin:0 -12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.dock p{margin:4px;font-size:14px}
+.dock p:empty{display:none}
+.dock button{min-width:130px;font-size:15px}
+#chatbtn{width:48px;height:48px;right:8px}
+#toast{width:calc(100% - 32px);font-size:14px}
 
-/* Trang chủ */
-.menu{margin:10px 0;gap:8px}
-#me{min-height:64px}
-.panel,.rules{margin:8px auto;padding:10px;font-size:13px}
-.panel .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left}
-
-/* Kỹ năng, kết quả, chat */
-#skill{padding:14px 10px}
-.orb{margin:24px}
-.orb>button{width:130px;height:130px}
-.card.big{transform:scale(1.25);margin:24px}
+/* Màn thông báo, cốt truyện, kết quả */
+#ov,#skill,#cf{padding:16px}
+#ov h2,#cf h2,#skill h2{font-size:24px;text-align:center}
+#ov.hush h2{font-size:34px}
+#ov.story figcaption{font-size:17px;min-height:80px;text-align:center}
+.trophy{font-size:72px}
+#ov.win h2{font-size:28px}
+.list{font-size:14px}
+.list p{padding:7px 10px}
 .num{font-size:64px}
-.list p{padding:6px 10px}
-#chat{left:0;right:0;bottom:0;width:100%;height:60%;border-radius:16px 16px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.orb{margin:24px}
+.orb>button{width:132px;height:132px}
+.card.big{transform:scale(1.2);margin:20px}
+#cf button{width:min(260px,100%)}
+#chat{left:0;right:0;bottom:0;width:100%;height:65%;border-radius:16px 16px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 }
 @media (max-width:340px){#ring,#skill .row{grid-template-columns:repeat(2,minmax(0,1fr))}}
