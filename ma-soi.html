@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đêm Trăng Tròn</title>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700;800&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700;800&family=Playfair+Display:wght@800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <style>
@@ -96,6 +96,7 @@ body::after{content:"";position:fixed;z-index:-1;pointer-events:none;inset:55% -
 </head>
 <body>
 <div class="enter"></div>
+<script>setTimeout(() => document.querySelector('.enter')?.remove(), 1200);</script>
 <main>
 <section id="home">
   <a class="back" href="july-block.html">Về July Block</a>
